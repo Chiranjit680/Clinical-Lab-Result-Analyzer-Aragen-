@@ -4,8 +4,8 @@ import {
   emailImage,
   fetchImageFile,
   getImageAnalysis,
-  imageDownloadUrl,
   listImages,
+  openStoredFile,
   saveImageAnalysis,
 } from "../patientApi";
 import { analyzeImage } from "../vlmApi";
@@ -231,9 +231,15 @@ export default function PatientImages({ patientsVersion }) {
                     </span>
                   </div>
 
-                  <a href={imageDownloadUrl(image.id)} target="_blank" rel="noreferrer">
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={() =>
+                      openStoredFile("image", image.id, name).catch((err) => setError(err.message))
+                    }
+                  >
                     View
-                  </a>
+                  </button>
 
                   <button
                     type="button"

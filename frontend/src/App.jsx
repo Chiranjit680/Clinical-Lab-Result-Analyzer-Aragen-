@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import labTech from "./assets/labtech.jpeg";
 import BackgroundDecor from "./components/BackgroundDecor";
 import AddImage from "./components/AddImage";
 import AddPatient from "./components/AddPatient";
+import AdminUsers from "./components/AdminUsers";
 import AddReport from "./components/AddReport";
 import ChatPanel from "./components/ChatPanel";
 import PatientImages from "./components/PatientImages";
@@ -12,7 +13,9 @@ import LabInput from "./components/LabInput";
 import LoadingStatus from "./components/LoadingStatus";
 import ResultsDisplay from "./components/ResultsDisplay";
 import ReportAnalyze from "./components/ReportAnalyze";
+import Login from "./components/Login";
 import { analyzeLabs, analyzeReportPdf } from "./api";
+import { endSession, getSession, onSessionChange } from "./auth";
 import "./App.css";
 
 // Ordered the way the work flows: a patient exists before a report is filed
@@ -25,9 +28,19 @@ const VIEWS = [
   { id: "patient-reports", label: "Patient reports" },
   { id: "patient-images", label: "Patient images" },
   { id: "send-report", label: "Send report" },
+  // Only an administrator can create accounts, so only an administrator is
+  // offered the tab. The auth service enforces it regardless — hiding a button
+  // is a courtesy, not a control.
+  { id: "admin", label: "Admin", adminOnly: true },
 ];
 
 export default function App() {
+  // Seeded from storage, so a reload does not sign you out, and kept in step
+  // with the API client: a 401 anywhere ends the session, and this is how the
+  // interface finds out.
+  const [session, setSession] = useState(getSession);
+  useEffect(() => onSessionChange(setSession), []);
+
   const [view, setView] = useState("analyze");
   // Bumped whenever a patient is added. Every view stays mounted, so without
   // this the patient dropdowns would keep showing the list they fetched at
@@ -85,8 +98,24 @@ export default function App() {
           </div>
         </div>
 
-        <nav className="tabs app__nav" aria-label="Primary">
-          {VIEWS.map(({ id, label }) => (
+        {session && (
+          <div className="app__account">
+            <span className="app__who">
+              {session.username}
+              {session.role ? ` · ${session.role.toLowerCase()}` : ""}
+            </span>
+            <button
+              type="button"
+              className="btn btn--ghost app__signout"
+              onClick={() => endSession()}
+            >
+              Sign out
+            </button>
+          </div>
+        )}
+
+        <nav className="tabs app__nav" aria-label="Primary" hidden={!session}>
+          {VIEWS.filter((v) => !v.adminOnly || session?.role === "ADMIN").map(({ id, label }) => (
             <button
               key={id}
               type="button"
@@ -107,6 +136,17 @@ export default function App() {
         component, and finished results disappeared on the way back.
       */}
       <main className="app__main">
+        {/*
+          Signed out, the views are not rendered at all — not merely hidden.
+          `hidden` only hides: the component still mounts and still fires its
+          requests, which signed out means a row of 401s behind the form. The
+          views stay mounted once signed in, which is what protects work in
+          progress; before that there is no work to protect.
+        */}
+        {!session ? (
+          <Login />
+        ) : (
+          <>
         <div hidden={view !== "analyze"}>
           <ReportAnalyze onAnalyzeFile={handleAnalyzeFile} loading={loading} />
 
@@ -147,6 +187,15 @@ export default function App() {
         <div hidden={view !== "send-report"}>
           <SendReport patientsVersion={patientsVersion} />
         </div>
+
+        {/*
+          Mounted only for an administrator, and only while that tab is open:
+          leaving it mounted would keep the passphrase in component state after
+          the user had moved on.
+        */}
+        {session?.role === "ADMIN" && view === "admin" && <AdminUsers />}
+          </>
+        )}
       </main>
 
       <footer className="app__footer">

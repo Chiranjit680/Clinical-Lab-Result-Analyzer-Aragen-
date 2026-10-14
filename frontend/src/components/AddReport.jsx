@@ -1,6 +1,6 @@
 import { useState } from "react";
 import PatientSelect from "./PatientSelect";
-import { reportDownloadUrl, uploadReport } from "../patientApi";
+import { openStoredFile, uploadReport } from "../patientApi";
 
 const STATUSES = ["NORMAL", "WARNING", "CRITICAL"];
 
@@ -130,9 +130,17 @@ export default function AddReport({ patientsVersion }) {
         <>
           <p className="saved" role="status">
             Saved report <code>{saved.id}</code> as <strong>{saved.status}</strong> &mdash;{" "}
-            <a href={reportDownloadUrl(saved.id)} target="_blank" rel="noreferrer">
-              download {saved.reportPath}
-            </a>
+            <button
+              type="button"
+              className="btn--link"
+              onClick={() =>
+                openStoredFile("report", saved.id, saved.reportPath.split("/").pop()).catch((err) =>
+                  setError(err.message)
+                )
+              }
+            >
+              open {saved.reportPath}
+            </button>
             <br />
             Open <strong>Patient reports</strong> to analyse it.
           </p>

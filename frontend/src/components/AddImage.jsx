@@ -1,6 +1,6 @@
 import { useState } from "react";
 import PatientSelect from "./PatientSelect";
-import { imageDownloadUrl, uploadImage } from "../patientApi";
+import { openStoredFile, uploadImage } from "../patientApi";
 
 // Kept in step with the Modality enum and the CHECK constraint behind it.
 const MODALITIES = ["XRAY", "CT", "MRI", "ULTRASOUND", "PET", "MAMMOGRAPHY", "OTHER"];
@@ -152,9 +152,17 @@ export default function AddImage({ patientsVersion }) {
             Saved <strong>{saved.modality}</strong>
             {saved.bodyPart ? ` (${saved.bodyPart})` : ""} — <code>{saved.id}</code>
             <br />
-            <a href={imageDownloadUrl(saved.id)} target="_blank" rel="noreferrer">
+            <button
+              type="button"
+              className="btn--link"
+              onClick={() =>
+                openStoredFile("image", saved.id, saved.imagePath.split("/").pop()).catch((err) =>
+                  setError(err.message)
+                )
+              }
+            >
               view {saved.imagePath}
-            </a>
+            </button>
           </p>
 
           <button type="button" className="btn btn--ghost" onClick={addAnother}>

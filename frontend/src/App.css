@@ -95,6 +95,81 @@ body {
   }
 }
 
+/* Title on the left, an action on the right. */
+.panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.panel__head .panel__title {
+  margin-bottom: 0;
+}
+
+/* ---------- sign-in ---------- */
+
+/* Narrow and centred: a full-width form for two fields reads as a page that
+   failed to load its content. */
+.login {
+  max-width: 420px;
+  margin: 3rem auto;
+}
+
+.login__notice {
+  background: var(--warning-bg);
+  border-left: 3px solid var(--warning);
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+}
+
+/* The account strip sits in the header, which is the dark gradient bar. */
+.app__account {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  max-width: 1080px;
+  margin: 0.5rem auto 0;
+  color: var(--white);
+  font-size: 0.85rem;
+}
+
+.app__who {
+  opacity: 0.85;
+}
+
+/* btn--ghost is drawn for a light panel; on the header it needs the inverse. */
+.app__signout.btn--ghost {
+  color: var(--white);
+  border-color: rgba(255, 255, 255, 0.45);
+  background: none;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.82rem;
+}
+
+.app__signout.btn--ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--white);
+}
+
+/* A button that has to read as a link, because it replaced one: these used to
+   be <a href> and cannot be any more — a plain link cannot carry the
+   Authorization header the file endpoints now require. */
+.btn--link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--blue-700);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.btn--link:hover {
+  color: var(--blue-900);
+}
+
 /* ---------- decorative shapes (BackgroundDecor) ---------- */
 
 /* One fixed layer holding every drawn shape. overflow: hidden matters: the

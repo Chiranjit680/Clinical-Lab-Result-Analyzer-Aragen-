@@ -4,10 +4,12 @@
     Usage:  .\run.ps1                 start everything
             .\run.ps1 -Install        force a dependency reinstall first
             .\run.ps1 -SkipPatient    skip patientService (no Postgres needed)
+            .\run.ps1 -SkipAuth       skip the auth service
             .\run.ps1 -SkipEmail      skip the email service
             .\run.ps1 -SkipVlm        skip the VLM agent service
 
     Analyzer Service -> http://127.0.0.1:8000   (FastAPI + MCP server subprocess)
+    authService      -> http://127.0.0.1:8085   (Spring Boot + Postgres, issues tokens)
     patientService   -> http://127.0.0.1:8082   (Spring Boot + Postgres)
     email_service    -> http://127.0.0.1:8083   (FastAPI + Gmail API)
     vlm_agents       -> http://127.0.0.1:8084   (FastAPI + LangGraph image agents)
@@ -25,6 +27,7 @@
 param(
     [switch]$Install,
     [switch]$SkipPatient,
+    [switch]$SkipAuth,
     [switch]$SkipEmail,
     [switch]$SkipVlm
 )
@@ -34,6 +37,7 @@ $ErrorActionPreference = "Stop"
 $root     = $PSScriptRoot
 $analyzer = Join-Path $root "Analyzer Service\backend"
 $patient  = Join-Path $root "patientService\patientService"
+$auth     = Join-Path $root "authService"
 $email    = Join-Path $root "email_service"
 $vlm      = Join-Path $root "vlm_agents"
 $frontend = Join-Path $root "frontend"
@@ -145,6 +149,10 @@ try {
     if (-not $SkipPatient -and -not (Test-Path $patient)) {
         throw "patientService not found at $patient (use -SkipPatient to run without it)"
     }
+    if (-not $SkipAuth -and -not (Test-Path $auth)) {
+        Write-Host "authService not found at $auth; skipping it." -ForegroundColor Yellow
+        $SkipAuth = $true
+    }
     if (-not $SkipEmail -and -not (Test-Path $email)) {
         Write-Host "email_service not found - skipping it." -ForegroundColor Yellow
         $SkipEmail = $true
@@ -160,16 +168,19 @@ try {
     $analyzerPort = Get-FreePort -Preferred 8000 -Name "Analyzer Service"
     $frontendPort = Get-FreePort -Preferred 5173 -Name "frontend"
     $patientPort = 0
+    $authPort = 0
     $emailPort = 0
     $vlmPort = 0
     if (-not $SkipPatient) { $patientPort = Get-FreePort -Preferred 8082 -Name "patientService" }
+    # 8085, not 8081: 8081 is a common default for other local servers.
+    if (-not $SkipAuth)    { $authPort    = Get-FreePort -Preferred 8085 -Name "authService" }
     if (-not $SkipEmail)   { $emailPort   = Get-FreePort -Preferred 8083 -Name "email_service" }
     if (-not $SkipVlm)     { $vlmPort     = Get-FreePort -Preferred 8084 -Name "vlm_agents" }
 
     $frontendOrigins = "http://localhost:$frontendPort,http://127.0.0.1:$frontendPort"
 
     # ---------- preflight warnings ----------
-    if (-not $SkipPatient -and -not (Test-PortBusy -Port 5432)) {
+    if ((-not $SkipPatient -or -not $SkipAuth) -and -not (Test-PortBusy -Port 5432)) {
         Write-Host "WARNING: nothing is listening on 5432 - patientService needs Postgres and will fail to start." -ForegroundColor Yellow
     }
     if (-not (Test-Path (Join-Path $analyzer ".env"))) {
@@ -246,6 +257,24 @@ try {
         Wait-ForService -Name "vlm_agents" -Url "http://127.0.0.1:$vlmPort/health" -Process $vlmProc
     }
 
+    # ---------- auth service ----------
+    # Started before patientService, which fetches its public key. patientService
+    # starts fine without it — the key set is fetched lazily on the first token —
+    # but signing in needs this service up.
+    if (-not $SkipAuth) {
+        $authMvnw = Join-Path $auth "mvnw.cmd"
+        if (-not (Test-Path $authMvnw)) { $authMvnw = Join-Path $auth "mvnw" }
+
+        $env:SERVER_PORT = "$authPort"
+        $env:APP_CORS_ORIGINS = $frontendOrigins
+
+        $authProc = Start-Service-Process -Name "authService (:$authPort)" `
+            -FilePath $authMvnw -Arguments @("spring-boot:run") -WorkingDirectory $auth
+        # First run resolves dependencies, runs Flyway and generates a key pair.
+        Wait-ForService -Name "authService" -Url "http://127.0.0.1:$authPort/.well-known/jwks.json" `
+            -Attempts 120 -Process $authProc
+    }
+
     # ---------- patient service ----------
     if (-not $SkipPatient) {
         $mvnw = Join-Path $patient "mvnw.cmd"
@@ -258,6 +287,11 @@ try {
         $env:APP_ANALYZER_BASE_URL = "http://127.0.0.1:$analyzerPort"
         if (-not $SkipEmail) {
             $env:APP_EMAIL_SERVICE_BASE_URL = "http://127.0.0.1:$emailPort"
+        }
+        if (-not $SkipAuth) {
+            # Where to fetch the public key that every token is checked against.
+            # Wrong or stale, and every request is a 401 with no obvious cause.
+            $env:APP_AUTH_JWKS_URI = "http://127.0.0.1:$authPort/.well-known/jwks.json"
         }
 
         $patientProc = Start-Service-Process -Name "patientService (:$patientPort)" `
@@ -272,12 +306,14 @@ try {
     # and vlmApi.js learn where the back ends ended up.
     $env:VITE_API_BASE = "http://127.0.0.1:$analyzerPort"
     if (-not $SkipPatient) { $env:VITE_PATIENT_API_BASE = "http://127.0.0.1:$patientPort" }
+    if (-not $SkipAuth)    { $env:VITE_AUTH_API_BASE = "http://127.0.0.1:$authPort" }
     if (-not $SkipVlm)     { $env:VITE_VLM_API_BASE = "http://127.0.0.1:$vlmPort" }
     # Vite honours PORT in some setups; clear it so -port is unambiguous.
     [Environment]::SetEnvironmentVariable("PORT", $null)
 
     Write-Host ""
     Write-Host "  Analyzer Service  http://127.0.0.1:$analyzerPort" -ForegroundColor Cyan
+    if (-not $SkipAuth)    { Write-Host "  authService       http://127.0.0.1:$authPort" -ForegroundColor Cyan }
     if (-not $SkipPatient) { Write-Host "  patientService    http://127.0.0.1:$patientPort" -ForegroundColor Cyan }
     if (-not $SkipEmail)   { Write-Host "  email_service     http://127.0.0.1:$emailPort" -ForegroundColor Cyan }
     if (-not $SkipVlm)     { Write-Host "  vlm_agents        http://127.0.0.1:$vlmPort" -ForegroundColor Cyan }

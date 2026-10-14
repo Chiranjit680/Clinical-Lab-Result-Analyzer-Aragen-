@@ -6,7 +6,7 @@ import {
   analyzeStoredReport,
   getReportAnalysis,
   listReports,
-  reportDownloadUrl,
+  openStoredFile,
 } from "../patientApi";
 
 function fileNameOf(reportPath) {
@@ -128,9 +128,17 @@ export default function ReportList({ patientId }) {
 
               <SeverityBadge status={report.status} />
 
-              <a href={reportDownloadUrl(report.id)} target="_blank" rel="noreferrer">
-                Download
-              </a>
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={() =>
+                  openStoredFile("report", report.id, fileNameOf(report.reportPath)).catch((err) =>
+                    setError(err.message)
+                  )
+                }
+              >
+                Open
+              </button>
 
               <button
                 type="button"

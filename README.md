@@ -35,7 +35,7 @@ explanation, a concrete next step, and links to the sources behind it.
 
 ## What it does
 
-Seven tabs, ordered the way the work flows — a patient exists before a report is filed against
+Eight tabs, ordered the way the work flows — a patient exists before a report is filed against
 them, and reports exist before there is anything to browse.
 
 | Tab | Purpose |
@@ -47,6 +47,7 @@ them, and reports exist before there is anything to browse.
 | **Patient reports** | Browse a patient's reports; analyse any of them, re-read a stored analysis, or email one |
 | **Patient images** | Browse a patient's images; run the vision agents, save the result, or email it |
 | **Send report** | Pick a patient, a report and a recipient, and send it with its analysis |
+| **Admin** | Create accounts. Shown only to administrators, and gated again by a passphrase |
 
 Two analysis paths, stored the same way. A lab report is read locally, its fields are extracted by
 an LLM, and the extraction is validated against a strict schema before anything downstream sees
@@ -58,37 +59,43 @@ constraint, not by convention.
 
 ## Architecture
 
-Five services, two languages, split by what each is good at.
+Six services, two languages, split by what each is good at.
 
 ```
-                          ┌───────────────────────────────┐
-                          │  React + Vite  :5173          │
-                          │  7 tabs, all kept mounted     │
-                          └─┬──────────┬────────────────┬─┘
-      POST /analyze_report  │          │                │  POST /analyze_image
-      ws /ws/chat/{id}      │          │ /api/*         │
-                            ▼          ▼                ▼
-  ┌──────────────────────────────┐  ┌──────────────────────────┐  ┌─────────────────────────┐
-  │ Analyzer Service (FastAPI)   │  │ patientService (Spring)  │  │ vlm_agents (FastAPI)    │
-  │ :8000                        │◄─┤ :8082                    │  │ :8084                   │
-  │                              │  │                          │  │                         │
-  │ pdf_extract pypdf → LLM      │  │ Identity · LabReport     │  │ LangGraph fan-out:      │
-  │             → Pydantic       │  │ RadiologyImage           │  │  global agent           │
-  │                │             │  │ Analysis · ImageAnalysis │  │   → N tile agents ∥     │
-  │                ▼             │  │ Upload / download        │  │   → aggregator          │
-  │ LangGraph StateGraph         │  │ Flyway migrations        │  └───────────┬─────────────┘
-  │  validate → translate →      │  └──────┬───────────────┬───┘              │ stdio
-  │  check_units → classify →    │         │ JDBC          │ POST /send_*     ▼
-  │  route ─┬→ critical_alert    │         ▼               ▼        ┌────────────────────┐
-  │         └→ explain → aggreg. │  ┌──────────────┐  ┌───────────────────┐ │ MCP image tools │
-  │            → chat ⇄ interrupt│  │ PostgreSQL 17│  │ email_service     │ │ zoom · gamma ·  │
-  └───────────┬──────────────────┘  │ 5 tables     │  │ :8083  Gmail API  │ │ sharpen · edges │
-              │ stdio JSON-RPC      │ uploads/     │  └───────────────────┘ └────────────────────┘
-              ▼                     └──────────────┘
-    ┌──────────────────────────┐
-    │ MCP server (subprocess)  │ ── PubMed / web search
-    │ 11 clinical tools        │
-    └──────────────────────────┘
+   ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │  React + Vite   :5173   —   seven tabs, all kept mounted                                         │
+   └──────────────────────────────────────────────────────────────────────────────────────────────────┘
+                   │                                 │                                 │
+       POST /analyze_report                      /api/*                      POST /analyze_image
+       WS   /ws/chat/{id}
+                   ▼                                 ▼                                 ▼
+   ┌──────────────────────────────┐  ┌──────────────────────────────┐  ┌──────────────────────────────┐
+   │ Analyzer Service        :8000│  │ patientService          :8082│  │ vlm_agents              :8084│
+   │ FastAPI + LangGraph          │  │ Spring Boot + JPA            │  │ FastAPI + LangGraph          │
+   │                              │  │                              │  │                              │
+   │ pypdf -> LLM -> Pydantic     │  │ verifies tokens, cannot sign │  │ global agent                 │
+   │ validate -> translate ->     │  │ Identity                     │  │   -> N tile agents, parallel │
+   │ check_units -> classify ->   │  │ LabReport  ·  Analysis       │  │   -> aggregator              │
+   │ route -> explain ->          │  │ RadiologyImage               │  │                              │
+   │ aggregate -> chat (interrupt)│  │ ImageAnalysis  ·  Flyway     │  │ view tracked across zooms    │
+   │                              │  │ uploads/ on disk             │  │                              │
+   └──────────────────────────────┘  └──────────────────────────────┘  └──────────────────────────────┘
+                   │                                 │                                 │
+                 stdio                             JDBC                              stdio
+                   ▼                                 ▼                                 ▼
+   ┌──────────────────────────────┐  ┌──────────────────────────────┐  ┌──────────────────────────────┐
+   │ MCP clinical tools  x 11     │  │ PostgreSQL 17                │  │ MCP image tools  x 8         │
+   │ PubMed  ·  web search        │  │ lab-analyzer  ·  lab-auth    │  │ zoom · gamma · sharpen · …   │
+   └──────────────────────────────┘  └──────────────────────────────┘  └──────────────────────────────┘
+
+   authService :8085  —  the only service that can mint a token
+     · POST /api/auth/login            username + password  ->  RS256 token
+     · GET  /.well-known/jwks.json     the PUBLIC key, fetched by every verifier
+     · owns the lab-auth database; nothing else can read a credential
+
+   patientService also calls, server to server:
+     · Analyzer Service   POST /analyze_report   — analysing a stored lab report
+     · email_service :8083  POST /send_report · /send_image — Gmail, holds the credential
 ```
 
 **Why the split:** the analysis sides are Python because that is where the agents, LLM clients and
@@ -145,6 +152,7 @@ to be stored.
 │       └── resources/db/migration/
 │             V1__create_patient · V2__create_lab_report · V3__create_analysis
 │             V4__create_radiology_image · V5__create_image_analysis
+             V6__create_app_user
 └── frontend/
     └── src/
         ├── App.jsx              Seven views, kept mounted so work survives tab switches
@@ -167,7 +175,12 @@ LLM provider. Gmail credentials are only needed if you want to send email.
 
 ```sql
 CREATE DATABASE "lab-analyzer";
+CREATE DATABASE "lab-auth";
 ```
+
+Two databases, not one. Credentials are the one thing in this system no other service should be
+able to read, and sharing a database would make that a matter of discipline rather than of
+access.
 
 Flyway creates all five tables on first start. The migrations are written `IF NOT EXISTS` and the
 service baselines on migrate, so an existing hand-made schema is adopted rather than clobbered.
@@ -186,17 +199,34 @@ be deployed independently without inheriting another's configuration.
 ### 3. Start everything
 
 ```powershell
-.\run.ps1               # all five services
+.\run.ps1               # all six services
 .\run.ps1 -Install      # force a dependency reinstall first
 .\run.ps1 -SkipPatient  # analyzer + frontend only, no Postgres needed
+.\run.ps1 -SkipAuth     # skip the auth service
 .\run.ps1 -SkipEmail    # skip the email service
 .\run.ps1 -SkipVlm      # skip the VLM agent service
+```
+
+On first start, **authService** creates an administrator and prints its generated password to
+the log — once, since only the hash is kept. Set `APP_AUTH_BOOTSTRAP_PASSWORD` to choose it
+yourself.
+
+```bash
+# The auth service issues the token...
+curl -X POST http://127.0.0.1:8085/api/auth/login \
+     -H 'Content-Type: application/json' \
+     -d '{"username":"admin","password":"<from the log>"}'
+# -> {"token":"eyJ...","tokenType":"Bearer","expiresIn":3600,...}
+
+# ...and every other service verifies it.
+curl http://127.0.0.1:8082/api/identities -H 'Authorization: Bearer eyJ...'
 ```
 
 | Service | URL |
 |---|---|
 | Frontend | http://localhost:5173 |
 | Analyzer | http://127.0.0.1:8000 |
+| authService | http://127.0.0.1:8085 |
 | patientService | http://127.0.0.1:8082 |
 | email_service | http://127.0.0.1:8083 |
 | vlm_agents | http://127.0.0.1:8084 |
@@ -288,6 +318,20 @@ patientService, in `application.yml` or as environment variables:
 | `APP_ANALYZER_TIMEOUT_SECONDS` | Default 600 — a full panel researches every abnormal result |
 | `APP_EMAIL_SERVICE_BASE_URL` | Where the email service is |
 | `APP_CORS_ORIGINS` | Allowed browser origins |
+| `APP_AUTH_JWKS_URI` | Where to fetch the auth service's public key |
+| `APP_AUTH_ISSUER` | Must match the auth service's `app.jwt.issuer`, or every token is refused |
+
+authService, in `application.yml` or as environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `SPRING_DATASOURCE_URL` | JDBC URL, default `jdbc:postgresql://localhost:5432/lab-auth` |
+| `SERVER_PORT` | HTTP port, default 8085 |
+| `APP_JWT_KEY_FILE` | The RSA key pair, generated on first start and reused after. Mount it as a secret in a deployment rather than letting it be generated |
+| `APP_JWT_ISSUER` | Goes into every token's `iss`; verifiers check it |
+| `APP_JWT_EXPIRY_SECONDS` | Token lifetime, default 3600 |
+| `APP_AUTH_BOOTSTRAP_USERNAME` / `_PASSWORD` | The first administrator, created once on an empty user table. A blank password is generated and logged |
+| `APP_AUTH_ADMIN_PASSPHRASE` | A fixed second gate on account creation, on top of the ADMIN role. The default is in the repository and therefore public — override it anywhere real |
 
 > **Secrets:** `credentials.json`, `client_secret*.json`, `token.json` and every `.env` are
 > gitignored. Supply your own; none are committed.
@@ -410,6 +454,21 @@ Measured on a marker at a known position: before the fix the model reported 0.45
 | `POST` | `/api/images/{imageId}/email` | `{to, note}` — sends the image with its analysis |
 | `DELETE` | `/api/images/delete/{imageId}` | Remove an image |
 
+**Every** endpoint here requires `Authorization: Bearer <token>` — there is no public path,
+because signing in happens at the auth service. A missing or rejected token is a `401` with a
+JSON body; an authenticated caller lacking the role is a `403`.
+
+### authService — `:8085`
+
+| Method | Path | Notes |
+|---|---|---|
+| `POST` | `/api/auth/login` | Username and password in, signed token out |
+| `POST` | `/api/auth/register` | Create an account; **ADMIN** token **and** the admin passphrase |
+| `POST` | `/api/auth/admin/unlock` | Checks the passphrase so the admin page can gate itself before showing a form |
+| `GET` | `/api/auth/users` | Every account; same two gates. Never returns password material |
+| `GET` | `/api/auth/me` | Who the current token says you are |
+| `GET` | `/.well-known/jwks.json` | The public half of the signing key. Deliberately open — a verifier needs it before it can authenticate anything |
+
 Report and image listings carry `analysisAvailable` and `analysisId`, so the UI can enable
 "see previous analysis" without fetching every payload. Both listings batch the analysis lookup
 into one query rather than one per row.
@@ -438,27 +497,46 @@ One renderer for both would serve neither.
 ## Data model
 
 ```
-patient                           lab_report                      analysis
-├── id            UUID PK         ├── id          UUID PK         ├── id          UUID PK
-├── full_name     VARCHAR(120)    ├── patient_id  UUID FK ──┐     ├── report_id   UUID FK UNIQUE
-├── date_of_birth DATE            ├── report_path VARCHAR    │     ├── thread_id   VARCHAR(64)
-├── sex           VARCHAR(10)     ├── status      VARCHAR    │     ├── status      VARCHAR(10)
-├── blood_group   VARCHAR(5)      └── created_at  TIMESTAMPTZ│     ├── *_count     INTEGER ×5
-├── pregnant      BOOLEAN                                    │     ├── duration_ms INTEGER
-├── created_at    TIMESTAMPTZ     radiology_image            │     ├── payload     JSONB
-└── updated_at    TIMESTAMPTZ     ├── id          UUID PK    │     └── created_at  TIMESTAMPTZ
-                                  ├── patient_id  UUID FK ───┤
-image_analysis                    ├── image_path  VARCHAR    │
-├── id          UUID PK           ├── modality    VARCHAR(16)│
-├── image_id    UUID FK UNIQUE    ├── body_part   VARCHAR(80)│
-├── question    VARCHAR(2000)     ├── description VARCHAR    │
-├── answer      TEXT              └── created_at  TIMESTAMPTZ│
-├── model       VARCHAR(120)                                 │
-├── run_id      VARCHAR(64)       All FKs ON DELETE CASCADE ─┘
-├── tile_count  INTEGER
-├── duration_ms INTEGER
-├── payload     JSONB
-└── created_at  TIMESTAMPTZ
+patient ─┬─ lab_report ────── analysis          at most one per report
+         └─ radiology_image ─ image_analysis    at most one per image
+
+Every foreign key is ON DELETE CASCADE.
+
+patient                          lab_report                       analysis
+├── id            UUID PK        ├── id          UUID PK          ├── id          UUID PK
+├── full_name     VARCHAR(120)   ├── patient_id  UUID FK          ├── report_id   UUID FK UNIQUE
+├── date_of_birth DATE           ├── report_path VARCHAR(500)     ├── thread_id   VARCHAR(64)
+├── sex           VARCHAR(10)    ├── status      VARCHAR(10)      ├── status      VARCHAR(10)
+├── blood_group   VARCHAR(5)     └── created_at  TIMESTAMPTZ      ├── *_count     INTEGER x5
+├── pregnant      BOOLEAN                                         ├── duration_ms INTEGER
+├── created_at    TIMESTAMPTZ                                     ├── payload     JSONB
+└── updated_at    TIMESTAMPTZ                                     └── created_at  TIMESTAMPTZ
+
+radiology_image                  image_analysis
+├── id          UUID PK          ├── id          UUID PK
+├── patient_id  UUID FK          ├── image_id    UUID FK UNIQUE
+├── image_path  VARCHAR(500)     ├── question    VARCHAR(2000)
+├── modality    VARCHAR(16)      ├── answer      TEXT
+├── body_part   VARCHAR(80)      ├── model       VARCHAR(120)
+├── description VARCHAR(500)     ├── run_id      VARCHAR(64)
+└── created_at  TIMESTAMPTZ      ├── tile_count  INTEGER
+                                 ├── duration_ms INTEGER
+                                 ├── payload     JSONB
+                                 └── created_at  TIMESTAMPTZ
+
+app_user   — in the SEPARATE lab-auth database, owned by authService
+├── id            UUID PK
+├── username      VARCHAR(64) UNIQUE   lowercased before storing
+├── password_hash VARCHAR(100)         BCrypt, never a password
+├── role          VARCHAR(16)          ADMIN | CLINICIAN
+├── enabled       BOOLEAN
+└── created_at    TIMESTAMPTZ
+
+Nothing in lab-analyzer references it: patientService knows a caller's id and role
+from the token alone, and has no access to the credentials behind them.
+
+INDEX lab_report      (patient_id)
+INDEX radiology_image (patient_id, created_at DESC)
 ```
 
 **`UNIQUE` on `analysis.report_id` and `image_analysis.image_id` is the overwrite rule.**
@@ -530,6 +608,34 @@ is safe precisely because everything funnels through that one loop.
 a subprocess dies at import, which is indistinguishable from "slow" at the far end of a request.
 The wait is bounded and the failure is raised with the reason.
 
+**The admin passphrase is checked on the server, not in the page.** A value compiled into the
+frontend bundle is readable by anyone who opens developer tools, so a page that only asks the
+browser to compare it is a locked door with the key taped to it. The page still prompts, and the
+answer is verified by the auth service on every call — there is no "unlocked" state on the server
+for a client to claim. It is a second factor, not the only one: an ADMIN token is needed to reach
+those endpoints at all. The comparison is constant-time, since a plain `equals` returns as soon
+as two characters differ and that timing recovers the value one character at a time.
+
+**Only one service can mint a token.** authService holds an RSA private key and publishes the
+public half at `/.well-known/jwks.json`; patientService fetches it and can verify but never sign.
+A shared HMAC secret would have been simpler and would have given every verifier the power to
+issue itself an administrator token — which would make splitting the service out largely
+decorative. The key id travels in each token's header, so the pair can be rotated with the old
+key served until the last token signed by it expires.
+
+**Authentication fails closed.** The filter chain authenticates nothing by default and opens
+one path at a time, so an endpoint added later is protected because nobody remembered to protect
+it, rather than exposed because nobody remembered to list it. Verification is pinned to RS256
+rather than trusting the token's own header — otherwise a token signed with HS256, using the
+*published public key* as the HMAC secret, verifies perfectly. The filter clears the security
+context in a `finally` so a pooled thread cannot carry an identity into the next request, and
+lets a *missing* token through for the authorization rules to reject while refusing an *offered*
+one outright — a bad token should not surface as a confusing 401 from somewhere else.
+
+**Login answers unknown and wrong the same way.** The password is verified against a dummy hash
+when no account matches, so an unknown username costs the same time as a known one, and both
+return one message. Otherwise the endpoint enumerates accounts, by wording or by stopwatch.
+
 **Views stay mounted in the UI.** Switching tabs used to unmount the active view, so a running
 analysis delivered its result to a dead component and the work was silently thrown away. All seven
 views are now rendered and hidden instead.
@@ -547,8 +653,16 @@ deployed on its own.
 
 ## Known limitations
 
-- **No authentication.** Every endpoint is open to anyone who can reach the port. Spring
-  Security is present but disabled.
+- **patientService is authenticated; the Python services are not.** Every `/api` endpoint on
+  patientService needs a bearer token. The analyzer, email and VLM services have no
+  authentication and should not be exposed beyond loopback.
+- **Tokens cannot be revoked before they expire.** They are stateless and valid for an hour; a
+  disabled account keeps working until its current token runs out. A deny-list, or short tokens
+  plus refresh tokens, is the usual answer.
+- **No refresh token.** An hour in, you sign in again.
+- **The signing key is generated, not managed.** It is written beside the auth service on first
+  start. There is no rotation schedule and no second key served during a changeover, though the
+  key id in each token's header is what would make that possible.
 - **No OCR.** Scanned PDFs have no text layer and are rejected with a clear message rather than
   guessed at.
 - **DICOM is stored but not analysed.** Pillow cannot open it without a plugin, so the UI disables
@@ -576,7 +690,8 @@ deployed on its own.
 - Streamed progress from the graphs (SSE) in place of the current time-based loading indicator
 - An evaluation harness for PDF extraction: golden reports, field-level precision and recall,
   and a regression check when the prompt changes
-- JWT auth across both back ends
+- Extend authentication to the three Python services, verifying against the same JWKS
+- Refresh tokens, and a way to revoke a session before its token expires
 - CI running pytest, Maven tests, oxlint and the frontend build
 - Trend view: one test charted across a patient's reports over time
 - Docling for table-aware extraction and OCR of scanned reports

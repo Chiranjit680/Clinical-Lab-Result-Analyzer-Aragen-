@@ -2,21 +2,44 @@
  * Client for the Spring Boot patientService (port 8082), which stores patients
  * and lab-report records. Separate from api.js, which talks to the Python
  * analyzer on port 8000 — the two services are independent.
+ *
+ * Every endpoint here needs a bearer token, issued by the auth service, so the
+ * header is attached in one place rather than at each call site. This service
+ * has no login endpoint: it verifies tokens and cannot mint them.
  */
+import { authHeader, endSession } from "./auth";
+
 const PATIENT_API_BASE =
   import.meta.env.VITE_PATIENT_API_BASE || "http://127.0.0.1:8082";
 
-async function request(path, options) {
+const UNREACHABLE =
+  `Cannot reach the patient service at ${PATIENT_API_BASE}. Is it running (./mvnw spring-boot:run)?`;
+
+/**
+ * A rejected token means the session is over, whatever the caller was doing.
+ *
+ * Ending it here rather than at each call site means one expired token cannot
+ * leave half the app showing stale data and the other half erroring.
+ */
+function handleUnauthorized(response) {
+  if (response.status === 401) {
+    endSession("Your session has expired. Please sign in again.");
+  }
+}
+
+async function request(path, options = {}) {
   let response;
   try {
-    response = await fetch(`${PATIENT_API_BASE}${path}`, options);
+    response = await fetch(`${PATIENT_API_BASE}${path}`, {
+      ...options,
+      headers: { ...authHeader(), ...(options.headers || {}) },
+    });
   } catch {
-    throw new Error(
-      `Cannot reach the patient service at ${PATIENT_API_BASE}. Is it running (./mvnw spring-boot:run)?`
-    );
+    throw new Error(UNREACHABLE);
   }
 
   if (!response.ok) {
+    handleUnauthorized(response);
     const detail = await response.text();
     throw new Error(
       `${options?.method || "GET"} ${path} failed (HTTP ${response.status}): ${detail.slice(0, 300)}`
@@ -26,6 +49,64 @@ async function request(path, options) {
   // 204 No Content has an empty body, so response.json() would throw.
   if (response.status === 204) return null;
   return response.json();
+}
+
+/**
+ * Fetches a stored file with the session token attached.
+ *
+ * Shared by the report and image helpers, and by openStoredFile.
+ */
+async function fetchStoredFile(url, filename, what) {
+  let response;
+  try {
+    response = await fetch(url, { headers: authHeader() });
+  } catch {
+    throw new Error(UNREACHABLE);
+  }
+
+  if (!response.ok) {
+    handleUnauthorized(response);
+    throw new Error(`Could not download that ${what} (HTTP ${response.status}).`);
+  }
+
+  const blob = await response.blob();
+  return new File([blob], filename, { type: blob.type });
+}
+
+/**
+ * Opens a stored file in a new tab.
+ *
+ * A plain <a href> cannot carry an Authorization header, so the file is fetched
+ * here and handed to the tab as an object URL. The tab is opened *before* the
+ * await: a window.open() issued after one has lost its association with the
+ * click and is blocked as a popup.
+ */
+export async function openStoredFile(kind, id, filename) {
+  const tab = window.open("", "_blank", "noopener");
+  const url = kind === "image" ? imageDownloadUrl(id) : reportDownloadUrl(id);
+  const name = filename || `${kind}-${id}`;
+
+  try {
+    const file = await fetchStoredFile(url, name, kind);
+    const objectUrl = URL.createObjectURL(file);
+
+    if (tab) {
+      tab.location.href = objectUrl;
+    } else {
+      // Popup blocked: fall back to a download, which is not blocked.
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = name;
+      link.click();
+    }
+
+    // Revoked on a delay: doing it immediately would pull the URL out from
+    // under a tab that is still loading it.
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+  } catch (err) {
+    if (tab) tab.close();
+    throw err;
+  }
 }
 
 /** GET /api/identities -> IdentityResponse[] */
@@ -63,7 +144,7 @@ export function uploadReport({ file, patientId, status }) {
   return request("/api/reports/upload", { method: "POST", body: form });
 }
 
-/** Browser URL for downloading a stored report file. */
+/** Endpoint for a stored report. Not usable as a link — see openStoredFile. */
 export function reportDownloadUrl(reportId) {
   return `${PATIENT_API_BASE}/api/reports/download/${reportId}`;
 }
@@ -75,20 +156,12 @@ export function reportDownloadUrl(reportId) {
  * is not exposed to cross-origin JS unless the server opts in, and the caller
  * already knows the name from the report's reportPath.
  */
-export async function fetchReportFile(reportId, filename) {
-  let response;
-  try {
-    response = await fetch(reportDownloadUrl(reportId));
-  } catch {
-    throw new Error(`Cannot reach the patient service at ${PATIENT_API_BASE}.`);
-  }
-
-  if (!response.ok) {
-    throw new Error(`Could not download that report (HTTP ${response.status}).`);
-  }
-
-  const blob = await response.blob();
-  return new File([blob], filename || `report-${reportId}`, { type: blob.type });
+export function fetchReportFile(reportId, filename) {
+  return fetchStoredFile(
+    reportDownloadUrl(reportId),
+    filename || `report-${reportId}`,
+    "report"
+  );
 }
 
 /**
@@ -151,7 +224,7 @@ export function listImages(patientId) {
   return request(`/api/images/getall/${patientId}`);
 }
 
-/** Browser URL for viewing or downloading a stored image. */
+/** Endpoint for a stored image. Not usable as a link — see openStoredFile. */
 export function imageDownloadUrl(imageId) {
   return `${PATIENT_API_BASE}/api/images/download/${imageId}`;
 }
@@ -162,20 +235,12 @@ export function imageDownloadUrl(imageId) {
  * The name is passed in rather than read from Content-Disposition, which is
  * not exposed to cross-origin JS unless the server opts in.
  */
-export async function fetchImageFile(imageId, filename) {
-  let response;
-  try {
-    response = await fetch(imageDownloadUrl(imageId));
-  } catch {
-    throw new Error(`Cannot reach the patient service at ${PATIENT_API_BASE}.`);
-  }
-
-  if (!response.ok) {
-    throw new Error(`Could not download that image (HTTP ${response.status}).`);
-  }
-
-  const blob = await response.blob();
-  return new File([blob], filename || `image-${imageId}`, { type: blob.type });
+export function fetchImageFile(imageId, filename) {
+  return fetchStoredFile(
+    imageDownloadUrl(imageId),
+    filename || `image-${imageId}`,
+    "image"
+  );
 }
 
 /**
