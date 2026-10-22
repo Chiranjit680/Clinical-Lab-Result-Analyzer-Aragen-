@@ -4,6 +4,7 @@ openai>=1.30
 pillow>=10.0
 mcp>=1.2.0,<2.0.0
 langgraph>=1.0
+langsmith>=0.3.0
 python-dotenv>=1.0
 
 # HTTP front door

@@ -1,0 +1,53 @@
+{
+  "report_id": "09_hypothyroid",
+  "scenario": "hypothyroid",
+  "layout": "plain",
+  "quirks": [],
+  "patient": {
+    "lab": "RIVERSIDE CLINICAL LABORATORY",
+    "panel": "Thyroid Profile",
+    "sex": "Male",
+    "name": "John S. Testcase",
+    "dob": "1951-09-03",
+    "date": "2026-07-03",
+    "acc": "SYN-2026-723939",
+    "doc": "Dr. A. Placeholder (fictional)"
+  },
+  "expected_overall": "Warning",
+  "counts": {
+    "Normal": 0,
+    "Warning": 3,
+    "Critical": 0,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "TSH",
+      "value": "18.60",
+      "unit": "mIU/L",
+      "ref": "0.40 - 4.00",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Free T4",
+      "value": "0.52",
+      "unit": "ng/dL",
+      "ref": "0.80 - 1.80",
+      "status": "Warning",
+      "flag": "L"
+    },
+    {
+      "test": "Total Cholesterol",
+      "value": "256",
+      "unit": "mg/dL",
+      "ref": "< 200",
+      "status": "Warning",
+      "flag": "H"
+    }
+  ],
+  "files": [
+    "09_hypothyroid.pdf",
+    "09_hypothyroid_scanned.pdf"
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "report_id": "04_dka_pattern",
+  "scenario": "dka_pattern",
+  "layout": "grid",
+  "quirks": [
+    "random_glucose"
+  ],
+  "patient": {
+    "lab": "BLUE HERON PATHOLOGY LAB",
+    "panel": "Emergency Metabolic Panel",
+    "sex": "Male",
+    "name": "John T. Testcase",
+    "dob": "1980-02-28",
+    "date": "2026-09-10",
+    "acc": "SYN-2026-982554",
+    "doc": "Dr. R. Testcase (fictional)"
+  },
+  "expected_overall": "Critical",
+  "counts": {
+    "Normal": 9,
+    "Warning": 4,
+    "Critical": 3,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "Sodium",
+      "value": "131",
+      "unit": "mmol/L",
+      "ref": "136 - 145",
+      "status": "Warning",
+      "flag": "L"
+    },
+    {
+      "test": "Potassium",
+      "value": "5.8",
+      "unit": "mmol/L",
+      "ref": "3.5 - 5.1",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Chloride",
+      "value": "106",
+      "unit": "mmol/L",
+      "ref": "98 - 107",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Bicarbonate",
+      "value": "9",
+      "unit": "mmol/L",
+      "ref": "22 - 29",
+      "status": "Critical",
+      "flag": "L*"
+    },
+    {
+      "test": "Urea (BUN)",
+      "value": "18",
+      "unit": "mg/dL",
+      "ref": "7 - 20",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Creatinine",
+      "value": "1.05",
+      "unit": "mg/dL",
+      "ref": "0.70 - 1.30",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "eGFR",
+      "value": "117",
+      "unit": "mL/min/1.73m2",
+      "ref": "> 90",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Calcium",
+      "value": "8.9",
+      "unit": "mg/dL",
+      "ref": "8.6 - 10.3",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Glucose (Random)",
+      "value": "486",
+      "unit": "mg/dL",
+      "ref": "70 - 140",
+      "status": "Critical",
+      "flag": "H*"
+    },
+    {
+      "test": "Urine Protein",
+      "value": "Negative",
+      "unit": "-",
+      "ref": "Negative",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Urine Glucose",
+      "value": "3+",
+      "unit": "-",
+      "ref": "Negative",
+      "status": "Warning",
+      "flag": "A"
+    },
+    {
+      "test": "Urine Blood",
+      "value": "Negative",
+      "unit": "-",
+      "ref": "Negative",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Urine Ketones",
+      "value": "3+",
+      "unit": "-",
+      "ref": "Negative",
+      "status": "Critical",
+      "flag": "A"
+    },
+    {
+      "test": "Urine Nitrite",
+      "value": "Negative",
+      "unit": "-",
+      "ref": "Negative",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Urine Leukocyte Esterase",
+      "value": "Negative",
+      "unit": "-",
+      "ref": "Negative",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Lactate",
+      "value": "2.9",
+      "unit": "mmol/L",
+      "ref": "0.5 - 2.2",
+      "status": "Warning",
+      "flag": "H"
+    }
+  ],
+  "files": [
+    "04_dka_pattern.pdf"
+  ]
+}

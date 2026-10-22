@@ -1,0 +1,77 @@
+{
+  "report_id": "18_vitamin_deficiency",
+  "scenario": "vitamin_deficiency",
+  "layout": "plain",
+  "quirks": [],
+  "patient": {
+    "lab": "LAKESHORE REFERENCE LAB",
+    "panel": "Nutritional Panel",
+    "sex": "Male",
+    "name": "Arjun G. Synthwood",
+    "dob": "1992-05-25",
+    "date": "2026-08-06",
+    "acc": "SYN-2026-735324",
+    "doc": "Dr. A. Testcase (fictional)"
+  },
+  "expected_overall": "Warning",
+  "counts": {
+    "Normal": 1,
+    "Warning": 5,
+    "Critical": 0,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "Vitamin D (25-OH)",
+      "value": "11",
+      "unit": "ng/mL",
+      "ref": "30 - 100",
+      "status": "Warning",
+      "flag": "L"
+    },
+    {
+      "test": "Vitamin B12",
+      "value": "148",
+      "unit": "pg/mL",
+      "ref": "200 - 900",
+      "status": "Warning",
+      "flag": "L"
+    },
+    {
+      "test": "Ferritin",
+      "value": "68",
+      "unit": "ng/mL",
+      "ref": "24 - 336",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Haemoglobin",
+      "value": "11.2",
+      "unit": "g/dL",
+      "ref": "13.5 - 17.5",
+      "status": "Warning",
+      "flag": "L"
+    },
+    {
+      "test": "MCV",
+      "value": "108",
+      "unit": "fL",
+      "ref": "80 - 100",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Calcium",
+      "value": "8.3",
+      "unit": "mg/dL",
+      "ref": "8.6 - 10.3",
+      "status": "Warning",
+      "flag": "L"
+    }
+  ],
+  "files": [
+    "18_vitamin_deficiency.pdf",
+    "18_vitamin_deficiency_scanned.pdf"
+  ]
+}

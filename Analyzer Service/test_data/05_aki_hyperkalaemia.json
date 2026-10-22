@@ -1,0 +1,111 @@
+{
+  "report_id": "05_aki_hyperkalaemia",
+  "scenario": "aki_hyperkalaemia",
+  "layout": "plain",
+  "quirks": [
+    "missing_range:Uric Acid"
+  ],
+  "patient": {
+    "lab": "RIVERSIDE CLINICAL LABORATORY",
+    "panel": "Renal Function Panel",
+    "sex": "Male",
+    "name": "Vikram H. Sample",
+    "dob": "1953-12-16",
+    "date": "2026-07-25",
+    "acc": "SYN-2026-658582",
+    "doc": "Dr. R. Testcase (fictional)"
+  },
+  "expected_overall": "Critical",
+  "counts": {
+    "Normal": 3,
+    "Warning": 5,
+    "Critical": 1,
+    "Unknown": 1
+  },
+  "results": [
+    {
+      "test": "Sodium",
+      "value": "142",
+      "unit": "mmol/L",
+      "ref": "136 - 145",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Potassium",
+      "value": "6.8",
+      "unit": "mmol/L",
+      "ref": "3.5 - 5.1",
+      "status": "Critical",
+      "flag": "H*"
+    },
+    {
+      "test": "Chloride",
+      "value": "100",
+      "unit": "mmol/L",
+      "ref": "98 - 107",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Bicarbonate",
+      "value": "17",
+      "unit": "mmol/L",
+      "ref": "22 - 29",
+      "status": "Warning",
+      "flag": "L"
+    },
+    {
+      "test": "Urea (BUN)",
+      "value": "78",
+      "unit": "mg/dL",
+      "ref": "7 - 20",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Creatinine",
+      "value": "3.60",
+      "unit": "mg/dL",
+      "ref": "0.70 - 1.30",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "eGFR",
+      "value": "17",
+      "unit": "mL/min/1.73m2",
+      "ref": "> 90",
+      "status": "Warning",
+      "flag": "L"
+    },
+    {
+      "test": "Calcium",
+      "value": "8.1",
+      "unit": "mg/dL",
+      "ref": "8.6 - 10.3",
+      "status": "Warning",
+      "flag": "L"
+    },
+    {
+      "test": "Glucose (Fasting)",
+      "value": "89",
+      "unit": "mg/dL",
+      "ref": "70 - 99",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Uric Acid",
+      "value": "9.4",
+      "unit": "mg/dL",
+      "ref": "",
+      "status": "Unknown",
+      "status_if_standard_range": "Warning",
+      "flag": ""
+    }
+  ],
+  "files": [
+    "05_aki_hyperkalaemia.pdf"
+  ]
+}

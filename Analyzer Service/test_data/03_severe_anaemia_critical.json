@@ -1,0 +1,77 @@
+{
+  "report_id": "03_severe_anaemia_critical",
+  "scenario": "severe_anaemia_critical",
+  "layout": "plain",
+  "quirks": [],
+  "patient": {
+    "lab": "CEDARVALE MEDICAL LABORATORY",
+    "panel": "Complete Blood Count",
+    "sex": "Male",
+    "name": "Dev M. Placeholder",
+    "dob": "1956-09-16",
+    "date": "2026-07-25",
+    "acc": "SYN-2026-149405",
+    "doc": "Dr. A. Testcase (fictional)"
+  },
+  "expected_overall": "Critical",
+  "counts": {
+    "Normal": 3,
+    "Warning": 1,
+    "Critical": 2,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "Haemoglobin",
+      "value": "6.1",
+      "unit": "g/dL",
+      "ref": "13.5 - 17.5",
+      "status": "Critical",
+      "flag": "L*"
+    },
+    {
+      "test": "Haematocrit",
+      "value": "18.9",
+      "unit": "%",
+      "ref": "41.0 - 53.0",
+      "status": "Critical",
+      "flag": "L*"
+    },
+    {
+      "test": "Leukocytes",
+      "value": "7.1",
+      "unit": "10^3/uL",
+      "ref": "4.0 - 11.0",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Neutrophils",
+      "value": "46",
+      "unit": "%",
+      "ref": "40 - 75",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Platelets",
+      "value": "253",
+      "unit": "10^3/uL",
+      "ref": "150 - 400",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "MCV",
+      "value": "74",
+      "unit": "fL",
+      "ref": "80 - 100",
+      "status": "Warning",
+      "flag": "L"
+    }
+  ],
+  "files": [
+    "03_severe_anaemia_critical.pdf",
+    "03_severe_anaemia_critical_scanned.pdf"
+  ]
+}

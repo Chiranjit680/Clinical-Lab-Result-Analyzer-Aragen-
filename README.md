@@ -12,7 +12,7 @@ result carries the measured deviation, the reference range it was compared again
 explanation, a concrete next step, and links to the sources behind it.
 
 Note: the demo video is of only version 1 and does not display the more recently added features.. please go through the read me to understand the project overall
-**▶ [Watch the demo](https://youtu.be/91TMwreZPQo)**
+**▶ [Watch the demo](https://youtu.be/84rpJDlhu2E)**
 
 ---
 
@@ -573,6 +573,39 @@ cd frontend && npm run lint && npm run build
 
 `tests/` covers severity classification boundaries, unit conversion, reference-range validation
 and schema behaviour — the deterministic core, which is where correctness actually matters.
+
+---
+
+## LangSmith tracing
+
+Both LangGraph services support optional LangSmith tracing without code changes to the graph:
+the analyzer reads `Analyzer Service/backend/.env`, and the vision service reads
+`vlm_agents/.env`. Copy each `.env.example`, then add a LangSmith API key and enable tracing:
+
+```dotenv
+LANGCHAIN_TRACING_V2=true
+LANGCHAIN_API_KEY=lsv2_pt_...
+LANGCHAIN_PROJECT=clinical-lab-analyzer
+LANGCHAIN_ENDPOINT=https://api.smith.langchain.com
+```
+
+Use a different project name such as `clinical-lab-vlm` in `vlm_agents/.env` to keep the two
+graphs separate. Restart the services, run an analysis, and open the selected project in
+LangSmith. LangGraph automatically reports graph nodes, nested LangChain runs, timing, errors,
+and model calls when the tracing flag is enabled.
+
+The traces may contain uploaded images, extracted lab values, patient context, prompts, and model
+responses. Do not enable tracing with real clinical data until the LangSmith workspace, retention,
+access controls, and applicable compliance requirements have been approved. To keep run metadata
+while suppressing payloads, set:
+
+```dotenv
+LANGCHAIN_HIDE_INPUTS=true
+LANGCHAIN_HIDE_OUTPUTS=true
+```
+
+The API key must remain in `.env` or the deployment secret store; never commit it or expose it as
+a `VITE_*` frontend variable.
 
 ---
 

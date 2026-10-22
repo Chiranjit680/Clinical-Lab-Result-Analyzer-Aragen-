@@ -1,0 +1,127 @@
+{
+  "report_id": "15_cardiac_chest_pain",
+  "scenario": "cardiac_chest_pain",
+  "layout": "plain",
+  "quirks": [
+    "si_units_glucose"
+  ],
+  "patient": {
+    "lab": "NORTHGATE DIAGNOSTICS",
+    "panel": "Cardiac Marker Panel",
+    "sex": "Male",
+    "name": "Vikram T. Synthwood",
+    "dob": "1951-09-08",
+    "date": "2026-07-15",
+    "acc": "SYN-2026-239816",
+    "doc": "Dr. M. Mockwell (fictional)"
+  },
+  "expected_overall": "Critical",
+  "counts": {
+    "Normal": 9,
+    "Warning": 2,
+    "Critical": 1,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "Sodium",
+      "value": "144",
+      "unit": "mmol/L",
+      "ref": "136 - 145",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Potassium",
+      "value": "3.3",
+      "unit": "mmol/L",
+      "ref": "3.5 - 5.1",
+      "status": "Warning",
+      "flag": "L"
+    },
+    {
+      "test": "Chloride",
+      "value": "103",
+      "unit": "mmol/L",
+      "ref": "98 - 107",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Bicarbonate",
+      "value": "27",
+      "unit": "mmol/L",
+      "ref": "22 - 29",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Urea (BUN)",
+      "value": "14",
+      "unit": "mg/dL",
+      "ref": "7 - 20",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Creatinine",
+      "value": "1.15",
+      "unit": "mg/dL",
+      "ref": "0.70 - 1.30",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "eGFR",
+      "value": "119",
+      "unit": "mL/min/1.73m2",
+      "ref": "> 90",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Calcium",
+      "value": "10.0",
+      "unit": "mg/dL",
+      "ref": "8.6 - 10.3",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Glucose (Fasting)",
+      "value": "8.6",
+      "unit": "mmol/L",
+      "ref": "3.9 - 5.5",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Troponin I (hs)",
+      "value": "1840",
+      "unit": "ng/L",
+      "ref": "< 26",
+      "status": "Critical",
+      "flag": "H*"
+    },
+    {
+      "test": "INR",
+      "value": "0.9",
+      "unit": "ratio",
+      "ref": "0.8 - 1.2",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Total Cholesterol",
+      "value": "131",
+      "unit": "mg/dL",
+      "ref": "< 200",
+      "status": "Normal",
+      "flag": ""
+    }
+  ],
+  "files": [
+    "15_cardiac_chest_pain.pdf",
+    "15_cardiac_chest_pain_scanned.pdf"
+  ]
+}

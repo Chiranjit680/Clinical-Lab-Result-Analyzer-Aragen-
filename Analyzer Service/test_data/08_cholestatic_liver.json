@@ -1,0 +1,68 @@
+{
+  "report_id": "08_cholestatic_liver",
+  "scenario": "cholestatic_liver",
+  "layout": "plain",
+  "quirks": [],
+  "patient": {
+    "lab": "NORTHGATE DIAGNOSTICS",
+    "panel": "Liver Function Test",
+    "sex": "Female",
+    "name": "Priya F. Fictus",
+    "dob": "1979-08-07",
+    "date": "2026-08-02",
+    "acc": "SYN-2026-272634",
+    "doc": "Dr. M. Doe (fictional)"
+  },
+  "expected_overall": "Warning",
+  "counts": {
+    "Normal": 1,
+    "Warning": 4,
+    "Critical": 0,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "ALT (SGPT)",
+      "value": "88",
+      "unit": "U/L",
+      "ref": "7 - 56",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "AST (SGOT)",
+      "value": "20",
+      "unit": "U/L",
+      "ref": "10 - 40",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "ALP",
+      "value": "512",
+      "unit": "U/L",
+      "ref": "44 - 147",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Total Bilirubin",
+      "value": "3.1",
+      "unit": "mg/dL",
+      "ref": "0.1 - 1.2",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Albumin",
+      "value": "3.2",
+      "unit": "g/dL",
+      "ref": "3.5 - 5.0",
+      "status": "Warning",
+      "flag": "L"
+    }
+  ],
+  "files": [
+    "08_cholestatic_liver.pdf"
+  ]
+}

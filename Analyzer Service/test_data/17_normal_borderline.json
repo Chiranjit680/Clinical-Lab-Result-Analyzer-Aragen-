@@ -1,0 +1,198 @@
+{
+  "report_id": "17_normal_borderline",
+  "scenario": "normal_borderline",
+  "layout": "grid",
+  "quirks": [
+    "flags"
+  ],
+  "patient": {
+    "lab": "LAKESHORE REFERENCE LAB",
+    "panel": "Routine Health Check",
+    "sex": "Female",
+    "name": "Nadia A. Sample",
+    "dob": "1989-07-05",
+    "date": "2026-08-06",
+    "acc": "SYN-2026-152727",
+    "doc": "Dr. S. Fictus (fictional)"
+  },
+  "expected_overall": "Normal",
+  "counts": {
+    "Normal": 21,
+    "Warning": 0,
+    "Critical": 0,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "Haemoglobin",
+      "value": "13.5",
+      "unit": "g/dL",
+      "ref": "12.0 - 16.0",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Haematocrit",
+      "value": "40.7",
+      "unit": "%",
+      "ref": "36.0 - 46.0",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Leukocytes",
+      "value": "6.6",
+      "unit": "10^3/uL",
+      "ref": "4.0 - 11.0",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Neutrophils",
+      "value": "68",
+      "unit": "%",
+      "ref": "40 - 75",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Platelets",
+      "value": "150",
+      "unit": "10^3/uL",
+      "ref": "150 - 400",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "MCV",
+      "value": "97",
+      "unit": "fL",
+      "ref": "80 - 100",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Sodium",
+      "value": "136",
+      "unit": "mmol/L",
+      "ref": "136 - 145",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Potassium",
+      "value": "5.1",
+      "unit": "mmol/L",
+      "ref": "3.5 - 5.1",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Chloride",
+      "value": "102",
+      "unit": "mmol/L",
+      "ref": "98 - 107",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Bicarbonate",
+      "value": "27",
+      "unit": "mmol/L",
+      "ref": "22 - 29",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Urea (BUN)",
+      "value": "9",
+      "unit": "mg/dL",
+      "ref": "7 - 20",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Creatinine",
+      "value": "1.02",
+      "unit": "mg/dL",
+      "ref": "0.60 - 1.10",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "eGFR",
+      "value": "106",
+      "unit": "mL/min/1.73m2",
+      "ref": "> 90",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Calcium",
+      "value": "8.9",
+      "unit": "mg/dL",
+      "ref": "8.6 - 10.3",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Glucose (Fasting)",
+      "value": "95",
+      "unit": "mg/dL",
+      "ref": "70 - 99",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "ALT (SGPT)",
+      "value": "56",
+      "unit": "U/L",
+      "ref": "7 - 56",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "AST (SGOT)",
+      "value": "14",
+      "unit": "U/L",
+      "ref": "10 - 40",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "ALP",
+      "value": "76",
+      "unit": "U/L",
+      "ref": "44 - 147",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Total Bilirubin",
+      "value": "0.9",
+      "unit": "mg/dL",
+      "ref": "0.1 - 1.2",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Albumin",
+      "value": "4.4",
+      "unit": "g/dL",
+      "ref": "3.5 - 5.0",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "TSH",
+      "value": "1.48",
+      "unit": "mIU/L",
+      "ref": "0.40 - 4.00",
+      "status": "Normal",
+      "flag": ""
+    }
+  ],
+  "files": [
+    "17_normal_borderline.pdf"
+  ]
+}

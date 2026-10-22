@@ -1,0 +1,100 @@
+{
+  "report_id": "16_hyponatraemia_severe",
+  "scenario": "hyponatraemia_severe",
+  "layout": "twocol",
+  "quirks": [],
+  "patient": {
+    "lab": "LAKESHORE REFERENCE LAB",
+    "panel": "Electrolyte Panel",
+    "sex": "Male",
+    "name": "Karan A. Fictus",
+    "dob": "1978-01-12",
+    "date": "2026-08-25",
+    "acc": "SYN-2026-508930",
+    "doc": "Dr. M. Placeholder (fictional)"
+  },
+  "expected_overall": "Critical",
+  "counts": {
+    "Normal": 7,
+    "Warning": 1,
+    "Critical": 1,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "Sodium",
+      "value": "116",
+      "unit": "mmol/L",
+      "ref": "136 - 145",
+      "status": "Critical",
+      "flag": "L*"
+    },
+    {
+      "test": "Potassium",
+      "value": "4.0",
+      "unit": "mmol/L",
+      "ref": "3.5 - 5.1",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Chloride",
+      "value": "84",
+      "unit": "mmol/L",
+      "ref": "98 - 107",
+      "status": "Warning",
+      "flag": "L"
+    },
+    {
+      "test": "Bicarbonate",
+      "value": "25",
+      "unit": "mmol/L",
+      "ref": "22 - 29",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Urea (BUN)",
+      "value": "15",
+      "unit": "mg/dL",
+      "ref": "7 - 20",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Creatinine",
+      "value": "1.14",
+      "unit": "mg/dL",
+      "ref": "0.70 - 1.30",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "eGFR",
+      "value": "126",
+      "unit": "mL/min/1.73m2",
+      "ref": "> 90",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Calcium",
+      "value": "9.9",
+      "unit": "mg/dL",
+      "ref": "8.6 - 10.3",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Glucose (Fasting)",
+      "value": "94",
+      "unit": "mg/dL",
+      "ref": "70 - 99",
+      "status": "Normal",
+      "flag": ""
+    }
+  ],
+  "files": [
+    "16_hyponatraemia_severe.pdf"
+  ]
+}

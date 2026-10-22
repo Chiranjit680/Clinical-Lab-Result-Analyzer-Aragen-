@@ -1,0 +1,78 @@
+{
+  "report_id": "07_hepatitis_pattern",
+  "scenario": "hepatitis_pattern",
+  "layout": "grid",
+  "quirks": [
+    "flags"
+  ],
+  "patient": {
+    "lab": "RIVERSIDE CLINICAL LABORATORY",
+    "panel": "Liver Function Test",
+    "sex": "Male",
+    "name": "Daniel H. Placeholder",
+    "dob": "1960-09-15",
+    "date": "2026-07-14",
+    "acc": "SYN-2026-292401",
+    "doc": "Dr. S. Synthwood (fictional)"
+  },
+  "expected_overall": "Critical",
+  "counts": {
+    "Normal": 1,
+    "Warning": 4,
+    "Critical": 1,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "ALT (SGPT)",
+      "value": "1240",
+      "unit": "U/L",
+      "ref": "7 - 56",
+      "status": "Critical",
+      "flag": "H*"
+    },
+    {
+      "test": "AST (SGOT)",
+      "value": "980",
+      "unit": "U/L",
+      "ref": "10 - 40",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "ALP",
+      "value": "190",
+      "unit": "U/L",
+      "ref": "44 - 147",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Total Bilirubin",
+      "value": "4.8",
+      "unit": "mg/dL",
+      "ref": "0.1 - 1.2",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Albumin",
+      "value": "4.3",
+      "unit": "g/dL",
+      "ref": "3.5 - 5.0",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "INR",
+      "value": "1.6",
+      "unit": "ratio",
+      "ref": "0.8 - 1.2",
+      "status": "Warning",
+      "flag": "H"
+    }
+  ],
+  "files": [
+    "07_hepatitis_pattern.pdf"
+  ]
+}

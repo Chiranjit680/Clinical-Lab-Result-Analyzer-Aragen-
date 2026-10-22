@@ -158,30 +158,35 @@ def translate_to_english(texts: list[str]) -> dict:
     if not items:
         return {"translations": list(texts), "source": "noop"}
 
-    numbered = "\n".join(f"{n}. {text}" for n, (_, text) in enumerate(items, 1))
-    prompt = (
-        "Translate each numbered clinical term/phrase below into English.\n"
-        "If an entry is already English, repeat it unchanged.\n"
-        "Use standard clinical terminology for lab test names "
-        "(e.g. 'Trombosit' -> 'Platelet Count', 'Lokosit' -> 'White Blood Cell Count').\n"
-        "Respond with ONLY a JSON array of strings, same length and order as the input.\n\n"
-        f"{numbered}"
-    )
-    raw = call_llm(prompt, system="You are a medical translator. Respond with a JSON array only, no prose.")
-
     out = list(texts)
-    if raw is None:
-        return {"translations": out, "source": "fallback"}
-    try:
-        start, end = raw.index("["), raw.rindex("]") + 1
-        parsed = json.loads(raw[start:end])
-        if len(parsed) != len(items):
-            return {"translations": out, "source": "fallback"}
-        for (idx, _), translated in zip(items, parsed):
+    chunk_size = 20  # keeps each call short so one slow response can't stall the run
+    translated_chunks = 0
+    for c in range(0, len(items), chunk_size):
+        chunk = items[c : c + chunk_size]
+        numbered = "\n".join(f"{n}. {text}" for n, (_, text) in enumerate(chunk, 1))
+        prompt = (
+            "Translate each numbered clinical term/phrase below into English.\n"
+            "If an entry is already English, repeat it unchanged.\n"
+            "Use standard clinical terminology for lab test names "
+            "(e.g. 'Trombosit' -> 'Platelet Count', 'Lokosit' -> 'White Blood Cell Count').\n"
+            "Respond with ONLY a JSON array of strings, same length and order as the input.\n\n"
+            f"{numbered}"
+        )
+        raw = call_llm(prompt, system="You are a medical translator. Respond with a JSON array only, no prose.")
+        if raw is None:
+            continue
+        try:
+            start, end = raw.index("["), raw.rindex("]") + 1
+            parsed = json.loads(raw[start:end])
+        except (ValueError, json.JSONDecodeError):
+            continue
+        if len(parsed) != len(chunk):
+            continue
+        for (idx, _), translated in zip(chunk, parsed):
             out[idx] = str(translated).strip()
-        return {"translations": out, "source": "llm"}
-    except (ValueError, json.JSONDecodeError):
-        return {"translations": out, "source": "fallback"}
+        translated_chunks += 1
+
+    return {"translations": out, "source": "llm" if translated_chunks else "fallback"}
 
 
 _NEGATIVE_TERMS = {"negatif", "negative", "normal", "yok", "none", "-"}

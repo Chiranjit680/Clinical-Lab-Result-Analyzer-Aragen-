@@ -1,0 +1,132 @@
+{
+  "report_id": "14_uti_pattern",
+  "scenario": "uti_pattern",
+  "layout": "grid",
+  "quirks": [],
+  "patient": {
+    "lab": "NORTHGATE DIAGNOSTICS",
+    "panel": "Urinalysis & CBC",
+    "sex": "Female",
+    "name": "Ananya A. Doe",
+    "dob": "1963-08-20",
+    "date": "2026-07-15",
+    "acc": "SYN-2026-534572",
+    "doc": "Dr. R. Fictus (fictional)"
+  },
+  "expected_overall": "Warning",
+  "counts": {
+    "Normal": 7,
+    "Warning": 6,
+    "Critical": 0,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "Urine Protein",
+      "value": "Trace",
+      "unit": "-",
+      "ref": "Negative",
+      "status": "Warning",
+      "flag": "A"
+    },
+    {
+      "test": "Urine Glucose",
+      "value": "Negative",
+      "unit": "-",
+      "ref": "Negative",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Urine Blood",
+      "value": "1+",
+      "unit": "-",
+      "ref": "Negative",
+      "status": "Warning",
+      "flag": "A"
+    },
+    {
+      "test": "Urine Ketones",
+      "value": "Negative",
+      "unit": "-",
+      "ref": "Negative",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Urine Nitrite",
+      "value": "Positive",
+      "unit": "-",
+      "ref": "Negative",
+      "status": "Warning",
+      "flag": "A"
+    },
+    {
+      "test": "Urine Leukocyte Esterase",
+      "value": "2+",
+      "unit": "-",
+      "ref": "Negative",
+      "status": "Warning",
+      "flag": "A"
+    },
+    {
+      "test": "Haemoglobin",
+      "value": "14.0",
+      "unit": "g/dL",
+      "ref": "12.0 - 16.0",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Haematocrit",
+      "value": "39.1",
+      "unit": "%",
+      "ref": "36.0 - 46.0",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Leukocytes",
+      "value": "12.4",
+      "unit": "10^3/uL",
+      "ref": "4.0 - 11.0",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Neutrophils",
+      "value": "44",
+      "unit": "%",
+      "ref": "40 - 75",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Platelets",
+      "value": "323",
+      "unit": "10^3/uL",
+      "ref": "150 - 400",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "MCV",
+      "value": "94",
+      "unit": "fL",
+      "ref": "80 - 100",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "C-Reactive Protein",
+      "value": "14.0",
+      "unit": "mg/L",
+      "ref": "< 5.0",
+      "status": "Warning",
+      "flag": "H"
+    }
+  ],
+  "files": [
+    "14_uti_pattern.pdf"
+  ]
+}

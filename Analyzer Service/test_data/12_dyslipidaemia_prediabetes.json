@@ -1,0 +1,87 @@
+{
+  "report_id": "12_dyslipidaemia_prediabetes",
+  "scenario": "dyslipidaemia_prediabetes",
+  "layout": "twocol",
+  "quirks": [
+    "flags"
+  ],
+  "patient": {
+    "lab": "LAKESHORE REFERENCE LAB",
+    "panel": "Cardiometabolic Panel",
+    "sex": "Female",
+    "name": "Lena P. Testcase",
+    "dob": "1963-03-26",
+    "date": "2026-07-14",
+    "acc": "SYN-2026-125990",
+    "doc": "Dr. R. Mockwell (fictional)"
+  },
+  "expected_overall": "Warning",
+  "counts": {
+    "Normal": 1,
+    "Warning": 6,
+    "Critical": 0,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "Total Cholesterol",
+      "value": "268",
+      "unit": "mg/dL",
+      "ref": "< 200",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "LDL Cholesterol",
+      "value": "182",
+      "unit": "mg/dL",
+      "ref": "< 100",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "HDL Cholesterol",
+      "value": "34",
+      "unit": "mg/dL",
+      "ref": "> 50",
+      "status": "Warning",
+      "flag": "L"
+    },
+    {
+      "test": "Triglycerides",
+      "value": "310",
+      "unit": "mg/dL",
+      "ref": "< 150",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Glucose (Fasting)",
+      "value": "112",
+      "unit": "mg/dL",
+      "ref": "70 - 99",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "HbA1c",
+      "value": "6.1",
+      "unit": "%",
+      "ref": "4.0 - 5.6",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "ALT (SGPT)",
+      "value": "39",
+      "unit": "U/L",
+      "ref": "7 - 56",
+      "status": "Normal",
+      "flag": ""
+    }
+  ],
+  "files": [
+    "12_dyslipidaemia_prediabetes.pdf",
+    "12_dyslipidaemia_prediabetes_scanned.pdf"
+  ]
+}

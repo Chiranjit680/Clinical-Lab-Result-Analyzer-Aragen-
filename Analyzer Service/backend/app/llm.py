@@ -10,13 +10,21 @@ import os
 import time
 from typing import Optional
 
+from langsmith import traceable
+
 logger = logging.getLogger("agent.llm")
+
+
+def _timeout() -> float:
+    """Per-request ceiling so a slow or queued endpoint fails fast and the
+    caller can fall back, instead of blocking for the SDK default (10 min)."""
+    return float(os.environ.get("LLM_TIMEOUT", "45"))
 
 
 def _call_groq(prompt: str, system: Optional[str]) -> str:
     from groq import Groq
 
-    client = Groq(api_key=os.environ["GROQ_API_KEY"])
+    client = Groq(api_key=os.environ["GROQ_API_KEY"], timeout=_timeout(), max_retries=0)
     messages = []
     if system:
         messages.append({"role": "system", "content": system})
@@ -47,7 +55,12 @@ def _call_gemini(prompt: str, system: Optional[str]) -> str:
 def _call_openrouter(prompt: str, system: Optional[str]) -> str:
     from openai import OpenAI
 
-    client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=os.environ["OPENROUTER_API_KEY"])
+    client = OpenAI(
+        base_url="https://openrouter.ai/api/v1",
+        api_key=os.environ["OPENROUTER_API_KEY"],
+        timeout=_timeout(),
+        max_retries=0,
+    )
     messages = []
     if system:
         messages.append({"role": "system", "content": system})
@@ -70,7 +83,12 @@ def _call_inference(prompt: str, system: Optional[str]) -> str:
     """
     from openai import OpenAI
 
-    client = OpenAI(base_url=os.environ["INFERENCE_BASE_URL"], api_key=os.environ["INFERENCE_API_KEY"])
+    client = OpenAI(
+        base_url=os.environ["INFERENCE_BASE_URL"],
+        api_key=os.environ["INFERENCE_API_KEY"],
+        timeout=_timeout(),
+        max_retries=0,
+    )
     messages = []
     if system:
         messages.append({"role": "system", "content": system})
@@ -104,6 +122,7 @@ _PROVIDERS = {
 }
 
 
+@traceable(name="clinical-lab-llm", run_type="llm")
 def call_llm(prompt: str, system: Optional[str] = None) -> Optional[str]:
     """Try LLM_PROVIDER first, then LLM_FALLBACK_PROVIDER if the primary fails.
 

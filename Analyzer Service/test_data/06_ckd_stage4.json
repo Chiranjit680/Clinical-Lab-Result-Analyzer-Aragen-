@@ -1,0 +1,109 @@
+{
+  "report_id": "06_ckd_stage4",
+  "scenario": "ckd_stage4",
+  "layout": "twocol",
+  "quirks": [],
+  "patient": {
+    "lab": "NORTHGATE DIAGNOSTICS",
+    "panel": "Renal Function Panel",
+    "sex": "Female",
+    "name": "Olivia J. Synthwood",
+    "dob": "1961-09-05",
+    "date": "2026-09-19",
+    "acc": "SYN-2026-704201",
+    "doc": "Dr. M. Placeholder (fictional)"
+  },
+  "expected_overall": "Critical",
+  "counts": {
+    "Normal": 5,
+    "Warning": 3,
+    "Critical": 2,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "Sodium",
+      "value": "142",
+      "unit": "mmol/L",
+      "ref": "136 - 145",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Potassium",
+      "value": "5.4",
+      "unit": "mmol/L",
+      "ref": "3.5 - 5.1",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Chloride",
+      "value": "100",
+      "unit": "mmol/L",
+      "ref": "98 - 107",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Bicarbonate",
+      "value": "23",
+      "unit": "mmol/L",
+      "ref": "22 - 29",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Urea (BUN)",
+      "value": "64",
+      "unit": "mg/dL",
+      "ref": "7 - 20",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Creatinine",
+      "value": "4.40",
+      "unit": "mg/dL",
+      "ref": "0.60 - 1.10",
+      "status": "Critical",
+      "flag": "H*"
+    },
+    {
+      "test": "eGFR",
+      "value": "12",
+      "unit": "mL/min/1.73m2",
+      "ref": "> 90",
+      "status": "Critical",
+      "flag": "L*"
+    },
+    {
+      "test": "Calcium",
+      "value": "9.7",
+      "unit": "mg/dL",
+      "ref": "8.6 - 10.3",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Glucose (Fasting)",
+      "value": "88",
+      "unit": "mg/dL",
+      "ref": "70 - 99",
+      "status": "Normal",
+      "flag": ""
+    },
+    {
+      "test": "Haemoglobin",
+      "value": "9.8",
+      "unit": "g/dL",
+      "ref": "12.0 - 16.0",
+      "status": "Warning",
+      "flag": "L"
+    }
+  ],
+  "files": [
+    "06_ckd_stage4.pdf",
+    "06_ckd_stage4_scanned.pdf"
+  ]
+}

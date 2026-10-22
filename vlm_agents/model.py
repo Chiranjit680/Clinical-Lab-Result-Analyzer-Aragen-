@@ -15,6 +15,7 @@ import time
 
 from openai import OpenAI
 from PIL import Image
+from langsmith import traceable
 
 from . import config, logs
 
@@ -64,6 +65,7 @@ class VlmClient:
         )
         log.info("vision model %s via %s", self.model, base_url)
 
+    @traceable(name="radiology-vlm", run_type="llm")
     def chat(self, prompt: str, image: Image.Image | None = None,
              system: str | None = None, max_new_tokens=config.MAX_NEW_TOKENS) -> str:
         messages = []

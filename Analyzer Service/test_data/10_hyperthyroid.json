@@ -1,0 +1,54 @@
+{
+  "report_id": "10_hyperthyroid",
+  "scenario": "hyperthyroid",
+  "layout": "grid",
+  "quirks": [
+    "lt_gt_values"
+  ],
+  "patient": {
+    "lab": "BLUE HERON PATHOLOGY LAB",
+    "panel": "Thyroid Profile",
+    "sex": "Male",
+    "name": "Vikram H. Example",
+    "dob": "1973-03-22",
+    "date": "2026-09-10",
+    "acc": "SYN-2026-579434",
+    "doc": "Dr. S. Sample (fictional)"
+  },
+  "expected_overall": "Critical",
+  "counts": {
+    "Normal": 1,
+    "Warning": 1,
+    "Critical": 1,
+    "Unknown": 0
+  },
+  "results": [
+    {
+      "test": "TSH",
+      "value": "< 0.01",
+      "unit": "mIU/L",
+      "ref": "0.40 - 4.00",
+      "status": "Critical",
+      "flag": "L*"
+    },
+    {
+      "test": "Free T4",
+      "value": "3.90",
+      "unit": "ng/dL",
+      "ref": "0.80 - 1.80",
+      "status": "Warning",
+      "flag": "H"
+    },
+    {
+      "test": "Leukocytes",
+      "value": "7.8",
+      "unit": "10^3/uL",
+      "ref": "4.0 - 11.0",
+      "status": "Normal",
+      "flag": ""
+    }
+  ],
+  "files": [
+    "10_hyperthyroid.pdf"
+  ]
+}

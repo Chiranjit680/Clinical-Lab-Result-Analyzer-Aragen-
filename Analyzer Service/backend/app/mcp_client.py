@@ -21,11 +21,17 @@ class MCPToolClient:
         self.session: Optional[ClientSession] = None
 
     async def start(self) -> None:
+        env = os.environ.copy()
+        # LangSmith's @traceable shells out to `git describe` for a revision id.
+        # Inside this stdio subprocess that git call inherits the MCP pipes and
+        # blocks forever on Windows, hanging every traced tool call. Supplying
+        # the id makes LangSmith skip git entirely.
+        env.setdefault("LANGCHAIN_REVISION_ID", "local")
         params = StdioServerParameters(
             command=sys.executable,
             args=["-m", "app.mcp_server"],
             cwd=BACKEND_DIR,
-            env=os.environ.copy(),
+            env=env,
         )
         read, write = await self._stack.enter_async_context(stdio_client(params))
         self.session = await self._stack.enter_async_context(ClientSession(read, write))
