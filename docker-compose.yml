@@ -1,0 +1,32 @@
+# Analyzer Service + its MCP tool service, each in its own container.
+#
+#   docker compose up --build
+#
+# Each image also builds and runs on its own; this file only wires them
+# together. Secrets come from each service's .env (copy its .env.example).
+
+services:
+  analyzer-mcp:
+    build: ./analyzerMcpService
+    env_file: ./analyzerMcpService/.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8001"
+    # Not published: only the analyzer talks to it, over the compose network.
+    expose:
+      - "8001"
+    restart: unless-stopped
+
+  analyzer:
+    build: "./Analyzer Service/backend"
+    env_file: "./Analyzer Service/backend/.env"
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8000"
+      MCP_SERVER_URL: http://analyzer-mcp:8001/mcp
+    ports:
+      - "8000:8000"
+    depends_on:
+      analyzer-mcp:
+        condition: service_healthy
+    restart: unless-stopped

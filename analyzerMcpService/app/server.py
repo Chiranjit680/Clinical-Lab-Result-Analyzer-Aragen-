@@ -1,21 +1,75 @@
 """MCP server exposing the agent's tools: classify, reference range lookup
 (fallback for unknown tests), clinical-context search (PubMed with web-search
-fallback), explain, and get_next_steps. Run standalone via
-`python -m app.mcp_server`, or spawned as a subprocess by mcp_client.py.
+fallback), explain, and get_next_steps.
+
+Runs as its own service over MCP streamable HTTP (endpoint `/mcp`, plus a plain
+`/health` route for orchestrators). Start it with `python -m app.server` from
+this service's root. The Analyzer Service connects to it through
+MCP_SERVER_URL; MCP_TRANSPORT=stdio is kept for MCP inspectors and the like.
 """
 
 import functools
 import json
+import logging
 import math
+import os
 
 import anyio
+from dotenv import load_dotenv
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
-from app.llm import call_llm
-from app.reference_ranges import canonical_key, get_reference_range
-from app.units import check_compatibility
+load_dotenv()
 
-mcp = FastMCP("results-analyzer")
+# LangSmith's @traceable shells out to `git describe` for a revision id. There is
+# no repository in the container, and supplying the id skips the call entirely.
+os.environ.setdefault("LANGCHAIN_REVISION_ID", "local")
+
+from app.llm import call_llm  # noqa: E402  (after load_dotenv: reads provider keys)
+from app.reference_ranges import canonical_key, get_reference_range  # noqa: E402
+from app.units import check_compatibility  # noqa: E402
+
+logging.basicConfig(
+    level=os.environ.get("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s  %(levelname)-7s %(name)s  %(message)s",
+    datefmt="%H:%M:%S",
+)
+for _noisy in ("httpx", "httpcore", "urllib3", "google_genai", "openai"):
+    logging.getLogger(_noisy).setLevel(logging.WARNING)
+
+
+def _transport_security() -> TransportSecuritySettings | None:
+    """DNS-rebinding protection, driven by MCP_ALLOWED_HOSTS.
+
+    FastMCP only switches this on by itself when bound to loopback. In a
+    container the server binds 0.0.0.0 and is reached by service name
+    (`analyzer-mcp:8001`), so the allowed Host headers are configured
+    explicitly. Unset means no Host check, which is what an internal-only
+    network wants; set it if the port is ever published beyond that network.
+    """
+    hosts = [h.strip() for h in os.environ.get("MCP_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    if not hosts:
+        return None
+    return TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts)
+
+
+mcp = FastMCP(
+    "results-analyzer",
+    host=os.environ.get("HOST", "127.0.0.1"),
+    port=int(os.environ.get("PORT", "8001")),
+    # Stateless: no server-side session to lose. The analyzer holds one client
+    # session for its whole lifetime; if this service restarts, the next call
+    # simply succeeds instead of failing on an unknown session id.
+    stateless_http=True,
+    transport_security=_transport_security(),
+)
+
+
+@mcp.custom_route("/health", methods=["GET"])
+async def health(_: Request) -> JSONResponse:
+    return JSONResponse({"status": "ok"})
 
 
 def blocking_tool(fn):
@@ -563,5 +617,12 @@ def answer_followup(question: str, results_json: str, history: str = "") -> dict
     return {"answer": raw.strip(), "source": "llm"}
 
 
+def main() -> None:
+    transport = os.environ.get("MCP_TRANSPORT", "streamable-http")
+    if transport not in ("streamable-http", "stdio"):
+        raise SystemExit(f"MCP_TRANSPORT must be 'streamable-http' or 'stdio', not {transport!r}")
+    mcp.run(transport=transport)
+
+
 if __name__ == "__main__":
-    mcp.run()
+    main()

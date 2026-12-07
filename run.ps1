@@ -8,7 +8,8 @@
             .\run.ps1 -SkipEmail      skip the email service
             .\run.ps1 -SkipVlm        skip the VLM agent service
 
-    Analyzer Service -> http://127.0.0.1:8000   (FastAPI + MCP server subprocess)
+    Analyzer MCP     -> http://127.0.0.1:8001   (MCP tool server, endpoint /mcp)
+    Analyzer Service -> http://127.0.0.1:8000   (FastAPI + LangGraph agent)
     authService      -> http://127.0.0.1:8085   (Spring Boot + Postgres, issues tokens)
     patientService   -> http://127.0.0.1:8082   (Spring Boot + Postgres)
     email_service    -> http://127.0.0.1:8083   (FastAPI + Gmail API)
@@ -36,6 +37,7 @@ $ErrorActionPreference = "Stop"
 
 $root     = $PSScriptRoot
 $analyzer = Join-Path $root "Analyzer Service\backend"
+$mcp      = Join-Path $root "analyzerMcpService"
 $patient  = Join-Path $root "patientService\patientService"
 $auth     = Join-Path $root "authService"
 $email    = Join-Path $root "email_service"
@@ -43,6 +45,7 @@ $vlm      = Join-Path $root "vlm_agents"
 $frontend = Join-Path $root "frontend"
 
 $analyzerPython = Join-Path $analyzer "venv\Scripts\python.exe"
+$mcpPython      = Join-Path $mcp "venv\Scripts\python.exe"
 $emailPython    = Join-Path $email "venv\Scripts\python.exe"
 $vlmPython      = Join-Path $vlm "venv\Scripts\python.exe"
 
@@ -54,8 +57,8 @@ function Stop-All {
         $proc = $entry.Process
         if ($proc -and -not $proc.HasExited) {
             Write-Host "Stopping $($entry.Name) (PID $($proc.Id))..." -ForegroundColor Yellow
-            # /T kills the tree: uvicorn spawns the MCP server, and Maven spawns
-            # the JVM. Killing only the parent orphans those and leaves the
+            # /T kills the tree: uvicorn spawns a reloader child, and Maven
+            # spawns the JVM. Killing only the parent orphans those and leaves the
             # ports bound.
             & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null
         }
@@ -145,6 +148,7 @@ function Start-Service-Process {
 try {
     # ---------- layout checks ----------
     if (-not (Test-Path $analyzer)) { throw "Analyzer backend not found at $analyzer" }
+    if (-not (Test-Path $mcp)) { throw "Analyzer MCP service not found at $mcp" }
     if (-not (Test-Path $frontend)) { throw "frontend/ not found at $frontend" }
     if (-not $SkipPatient -and -not (Test-Path $patient)) {
         throw "patientService not found at $patient (use -SkipPatient to run without it)"
@@ -166,6 +170,7 @@ try {
     # Every port is resolved before anything starts, because each service has to
     # be told where the others ended up.
     $analyzerPort = Get-FreePort -Preferred 8000 -Name "Analyzer Service"
+    $mcpPort      = Get-FreePort -Preferred 8001 -Name "Analyzer MCP service"
     $frontendPort = Get-FreePort -Preferred 5173 -Name "frontend"
     $patientPort = 0
     $authPort = 0
@@ -186,6 +191,9 @@ try {
     if (-not (Test-Path (Join-Path $analyzer ".env"))) {
         Write-Host "WARNING: Analyzer Service\backend\.env not found - copy .env.example and add your API key." -ForegroundColor Yellow
     }
+    if (-not (Test-Path (Join-Path $mcp ".env"))) {
+        Write-Host "WARNING: analyzerMcpService\.env not found - copy .env.example and add your API key." -ForegroundColor Yellow
+    }
     if (-not $SkipEmail -and -not (Test-Path (Join-Path $email "credentials.json"))) {
         Write-Host "WARNING: email_service\credentials.json not found - sending mail will fail with a 503." -ForegroundColor Yellow
     }
@@ -193,6 +201,9 @@ try {
     # ---------- dependencies ----------
     if (Ensure-Venv -Dir $analyzer -PythonPath $analyzerPython -Name "analyzer") { $Install = $true }
     if ($Install) { Install-Requirements -PythonPath $analyzerPython -Dir $analyzer -Name "analyzer" }
+    if ((Ensure-Venv -Dir $mcp -PythonPath $mcpPython -Name "analyzer MCP") -or $Install) {
+        Install-Requirements -PythonPath $mcpPython -Dir $mcp -Name "analyzer MCP"
+    }
 
     if (-not $SkipEmail) {
         if (Ensure-Venv -Dir $email -PythonPath $emailPython -Name "email service") {
@@ -218,14 +229,20 @@ try {
         try { & npm install } finally { Pop-Location }
     }
 
-    # ---------- analyzer ----------
+    # ---------- analyzer MCP tool service ----------
+    # Started before the analyzer, which connects to it during its own startup.
     # Spawned processes inherit these, which is how the chosen ports reach them.
+    $env:PORT = "$mcpPort"
+    $mcpProc = Start-Service-Process -Name "Analyzer MCP (:$mcpPort)" `
+        -FilePath $mcpPython -Arguments @("-m", "app.server") -WorkingDirectory $mcp
+    Wait-ForService -Name "Analyzer MCP service" -Url "http://127.0.0.1:$mcpPort/health" -Process $mcpProc
+
+    # ---------- analyzer ----------
     $env:PORT = "$analyzerPort"
     $env:CORS_ORIGINS = $frontendOrigins
+    $env:MCP_SERVER_URL = "http://127.0.0.1:$mcpPort/mcp"
     $analyzerProc = Start-Service-Process -Name "Analyzer Service (:$analyzerPort)" `
         -FilePath $analyzerPython -Arguments @("-m", "app.main") -WorkingDirectory $analyzer
-    # The MCP server is spawned as a subprocess during startup, so this takes a
-    # few seconds longer than a plain FastAPI boot.
     Wait-ForService -Name "Analyzer Service" -Url "http://127.0.0.1:$analyzerPort/health" -Process $analyzerProc
 
     # ---------- email service ----------
@@ -312,6 +329,7 @@ try {
     [Environment]::SetEnvironmentVariable("PORT", $null)
 
     Write-Host ""
+    Write-Host "  Analyzer MCP      http://127.0.0.1:$mcpPort/mcp" -ForegroundColor Cyan
     Write-Host "  Analyzer Service  http://127.0.0.1:$analyzerPort" -ForegroundColor Cyan
     if (-not $SkipAuth)    { Write-Host "  authService       http://127.0.0.1:$authPort" -ForegroundColor Cyan }
     if (-not $SkipPatient) { Write-Host "  patientService    http://127.0.0.1:$patientPort" -ForegroundColor Cyan }

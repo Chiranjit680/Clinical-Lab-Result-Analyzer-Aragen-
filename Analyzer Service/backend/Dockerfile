@@ -1,4 +1,5 @@
-# Analyzer Service — FastAPI + LangGraph + MCP tool server.
+# Analyzer Service — FastAPI + LangGraph agent. Its tools live in the separate
+# analyzerMcpService container, reached over MCP at MCP_SERVER_URL.
 #
 # Build context is this directory (Analyzer Service/backend), not the repo root:
 #   docker build -t analyzer-service "Analyzer Service/backend"
@@ -11,9 +12,6 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
-# WORKDIR is the backend root, not the package directory. mcp_client.py spawns
-# the tool server as `sys.executable -m app.mcp_server`, so `app` has to be
-# importable from the working directory or that subprocess fails at startup.
 WORKDIR /app
 
 # Dependencies in their own layer: rebuilt only when requirements.txt changes,
@@ -37,7 +35,7 @@ RUN useradd --create-home --uid 10001 appuser \
     && chown -R appuser:appuser /app
 USER appuser
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=75s --retries=3 \
     CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT','8000') + '/health')"
 
 # uvicorn is invoked directly rather than through `python -m app.main`: that

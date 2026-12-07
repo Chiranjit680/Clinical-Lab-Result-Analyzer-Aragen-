@@ -60,7 +60,7 @@ constraint, not by convention.
 
 ## Architecture
 
-Six services, two languages, split by what each is good at.
+Seven services, two languages, split by what each is good at.
 
 ```
    ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -82,10 +82,10 @@ Six services, two languages, split by what each is good at.
    │                              │  │ uploads/ on disk             │  │                              │
    └──────────────────────────────┘  └──────────────────────────────┘  └──────────────────────────────┘
                    │                                 │                                 │
-                 stdio                             JDBC                              stdio
+            MCP over HTTP                          JDBC                              stdio
                    ▼                                 ▼                                 ▼
    ┌──────────────────────────────┐  ┌──────────────────────────────┐  ┌──────────────────────────────┐
-   │ MCP clinical tools  x 11     │  │ PostgreSQL 17                │  │ MCP image tools  x 8         │
+   │ analyzerMcpService · 11 tools│  │ PostgreSQL 17                │  │ MCP image tools  x 8         │
    │ PubMed  ·  web search        │  │ lab-analyzer  ·  lab-auth    │  │ zoom · gamma · sharpen · …   │
    └──────────────────────────────┘  └──────────────────────────────┘  └──────────────────────────────┘
 
@@ -116,7 +116,8 @@ to be stored.
 
 ```
 .
-├── run.ps1                      One command to start all five services
+├── run.ps1                      One command to start all the services
+├── docker-compose.yml           Analyzer + analyzerMcpService as two containers
 ├── Analyzer Service/
 │   ├── README.md                Deep dive on the agent, graph and MCP tools
 │   ├── run.ps1                  Analyzer + frontend only
@@ -129,10 +130,16 @@ to be stored.
 │           ├── agent.py         Checkpointed entry point; parks a thread for chat
 │           ├── graph.py         LangGraph StateGraph: the analysis pipeline
 │           ├── pdf_extract.py   pypdf text → LLM extraction → Pydantic validation
-│           ├── mcp_server.py    11 clinical tools over stdio JSON-RPC
-│           ├── llm.py           Provider-agnostic calls with fallback and retry
-│           ├── schemas.py       LabRecord, ExtractedReport, response models
-│           └── units.py · reference_ranges.py
+│           ├── mcp_client.py    Connects to analyzerMcpService over MCP streamable HTTP
+│           ├── llm.py           Provider-agnostic calls with fallback and retry (PDF extraction)
+│           └── schemas.py       LabRecord, ExtractedReport, response models
+├── analyzerMcpService/          The analyzer's 11 clinical MCP tools, its own container (:8001)
+│   ├── Dockerfile
+│   ├── app/
+│   │   ├── server.py            FastMCP over streamable HTTP (/mcp) + /health
+│   │   ├── llm.py               Its own copy of the provider-agnostic LLM call
+│   │   └── units.py · reference_ranges.py
+│   └── tests/                   Classification, range-validation and unit tests
 ├── vlm_agents/                  Vision agents over radiological images
 │   ├── main.py                  FastAPI :8084 — POST /analyze_image
 │   ├── graph.py                 global agent → TILE_GRID² tile agents ∥ → aggregator
@@ -241,7 +248,11 @@ shifting a port *without* propagating it is the usual cause of silent CORS failu
 <summary>Starting services individually</summary>
 
 ```bash
+# Analyzer MCP tool service — from analyzerMcpService/ (start this first)
+./venv/Scripts/python.exe -m app.server          # http://127.0.0.1:8001/mcp
+
 # Analyzer — from "Analyzer Service/backend", not from app/
+# MCP_SERVER_URL defaults to http://127.0.0.1:8001/mcp
 ./venv/Scripts/python.exe -m app.main
 
 # patientService — from patientService/patientService
@@ -720,7 +731,7 @@ deployed on its own.
 ## Roadmap
 
 - `docker compose up` for the entire stack, so the project runs without a local toolchain
-  (Dockerfiles for both back ends already exist)
+  (docker-compose.yml covers the analyzer and its MCP service so far)
 - Streamed progress from the graphs (SSE) in place of the current time-based loading indicator
 - An evaluation harness for PDF extraction: golden reports, field-level precision and recall,
   and a regression check when the prompt changes

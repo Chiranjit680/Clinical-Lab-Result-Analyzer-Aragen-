@@ -1,4 +1,5 @@
-"""Provider-agnostic LLM call used by the MCP server's tools.
+"""Provider-agnostic LLM call used by the analyzer (PDF extraction). The MCP
+tool service keeps its own copy, since the two are deployed independently.
 
 Switch providers via the LLM_PROVIDER env var (groq | gemini | openrouter).
 Any failure returns None so callers can fall back to rule-based output instead

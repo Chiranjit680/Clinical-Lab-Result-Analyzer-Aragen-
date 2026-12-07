@@ -8,7 +8,7 @@ whole suite runs in well under a second.
 
 import pytest
 
-from app.mcp_server import classify_lab_result, classify_qualitative_result
+from app.server import classify_lab_result, classify_qualitative_result
 from app.reference_ranges import get_reference_range
 
 

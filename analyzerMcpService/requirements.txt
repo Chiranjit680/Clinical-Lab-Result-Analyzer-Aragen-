@@ -1,0 +1,9 @@
+# MCP server; v2 renamed FastMCP to MCPServer, so stay on 1.x.
+# 1.29 is the version verified with stateless streamable HTTP + custom_route.
+mcp>=1.29.0,<2.0.0
+python-dotenv>=1.0
+langsmith>=0.3.0
+groq>=0.9
+google-genai>=0.3
+openai>=1.30
+ddgs>=9.0

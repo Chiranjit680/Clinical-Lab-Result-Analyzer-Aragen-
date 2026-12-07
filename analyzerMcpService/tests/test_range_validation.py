@@ -7,7 +7,7 @@ severity. These cover the guards in `_validate_looked_up_range`.
 
 import pytest
 
-from app.mcp_server import _validate_looked_up_range
+from app.server import _validate_looked_up_range
 
 GOOD = {"low": 0.87, "high": 1.70, "critical_low": 0.4, "critical_high": 4.0, "unit": "ng/dL"}
 

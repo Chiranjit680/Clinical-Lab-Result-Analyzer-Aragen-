@@ -54,11 +54,11 @@ Browser (React)
 │                                                  → aggregate    │
 │                                                  → chat ⇄ pause │
 └───────────────────────────┬─────────────────────────────────────┘
-                            │ stdio (JSON-RPC), one persistent session
+                            │ MCP streamable HTTP, one persistent session
                             ▼
               ┌──────────────────────────────────┐
-              │ MCP server subprocess            │
-              │ (backend/app/mcp_server.py)      │
+              │ analyzerMcpService (:8001/mcp)   │
+              │ separate service + container     │
               │                                  │
               │  classify_lab_result             │
               │  classify_qualitative_result     │
@@ -80,8 +80,11 @@ Browser (React)
 The agent is a **LangGraph `StateGraph`**. It holds no domain logic of its own —
 every classification, lookup, translation, search, and explanation is delegated to the
 MCP server, satisfying the "all agent communication goes through MCP" requirement. Each
-tool call is a real cross-process JSON-RPC call over stdio, not an in-process function
-call.
+tool call is a real JSON-RPC call over MCP streamable HTTP to a separately deployed
+service ([`analyzerMcpService/`](../analyzerMcpService/README.md)), not an in-process
+function call. The backend finds it through `MCP_SERVER_URL` (default
+`http://127.0.0.1:8001/mcp`), retries at startup until it answers, and reconnects once if
+the tool service restarts underneath it.
 
 | Node | What it does |
 |---|---|
@@ -148,6 +151,13 @@ py -3.12 -m venv venv
 ./venv/Scripts/python.exe -m pip install -r requirements.txt   # macOS/Linux: venv/bin/python
 cp .env.example .env        # then add your API key — see "AI provider"
 
+# MCP tool service (separate venv, same steps) — from the repository root
+cd ../analyzerMcpService
+py -3.12 -m venv venv
+./venv/Scripts/python.exe -m pip install -r requirements.txt
+cp .env.example .env        # the tools make the LLM calls, so they need the key too
+cd "../Analyzer Service"
+
 # Frontend
 cd ../frontend
 npm install
@@ -164,21 +174,24 @@ npm install
 **One command (Windows):**
 
 ```powershell
-.\run.ps1              # starts backend + frontend, Ctrl+C stops both
+.\run.ps1              # starts MCP service + backend + frontend, Ctrl+C stops all
 .\run.ps1 -Install     # force a dependency reinstall first
 ```
 
-The script creates the venv if missing, waits for `/health` before starting the UI (the
-MCP subprocess makes startup take a few seconds), and kills the whole process tree on
-exit so port 8000 is released.
+The script creates the venvs if missing, starts the MCP tool service on :8001 before the
+backend, waits for `/health` before starting the UI, and kills both process trees on exit
+so ports 8000 and 8001 are released.
 
 **Manually:**
 
 ```bash
-# terminal 1 — from backend/
+# terminal 1 — from ../analyzerMcpService/
+./venv/Scripts/python.exe -m app.server     # MCP endpoint at http://127.0.0.1:8001/mcp
+
+# terminal 2 — from backend/
 ./venv/Scripts/python.exe -m app.main       # or: uvicorn app.main:app --reload --port 8000
 
-# terminal 2 — from frontend/
+# terminal 3 — from frontend/
 npm run dev
 ```
 
@@ -273,21 +286,31 @@ cd backend
 
 ### 4. Classification only (fast, no LLM calls)
 
+The classifiers live in the MCP tool service now, so this calls them over MCP the way
+the agent does. It needs `analyzerMcpService` running, but the classify tools make no
+LLM calls.
+
 ```bash
 cd backend
 ./venv/Scripts/python.exe -c "
-import csv, glob, os
+import asyncio, csv, glob, os
 from app.schemas import LabRecord
-from app.mcp_server import classify_lab_result, classify_qualitative_result
-for path in sorted(glob.glob('../test_data/*.csv')):
-    row = next(csv.DictReader(open(path, encoding='utf-8-sig')))
-    lab = LabRecord.model_validate(row)
-    r = (classify_qualitative_result(lab.test_name, lab.result, lab.reference_range or '', lab.unit or '')
-         if lab.is_qualitative else
-         classify_lab_result(lab.test_name, lab.result, lab.unit or '', lab.min_reference, lab.max_reference))
-    print(f'{os.path.basename(path):40} {str(lab.result):>8} -> {r[\"status\"]}')
+from app.mcp_client import MCPToolClient
+async def main():
+    c = MCPToolClient(); await c.start()
+    for path in sorted(glob.glob('../test_data/*.csv')):
+        row = next(csv.DictReader(open(path, encoding='utf-8-sig')))
+        lab = LabRecord.model_validate(row)
+        r = await (c.call_tool('classify_qualitative_result', dict(test_name=lab.test_name, value=str(lab.result), reference=lab.reference_range or '', unit=lab.unit or ''))
+                   if lab.is_qualitative else
+                   c.call_tool('classify_lab_result', dict(test_name=lab.test_name, value=lab.result, unit=lab.unit or '', min_ref=lab.min_reference, max_ref=lab.max_reference)))
+        print(f'{os.path.basename(path):40} {str(lab.result):>8} -> {r[\"status\"]}')
+    await c.stop()
+asyncio.run(main())
 "
 ```
+
+The pure classification logic is also covered by `analyzerMcpService/tests/`.
 
 ### 5. API directly
 
@@ -371,7 +394,8 @@ Chat protocol is JSON both ways: `{"question": "…"}` in,
 
 **Why MCP over direct function calls.** The brief requires it, and it forces a genuine
 boundary: `graph.py` cannot reach into classification logic, only call declared tools
-over stdio. Tool failures surface as tool failures.
+over MCP. Tool failures surface as tool failures. Running the tools as their own
+service means they can be scaled, deployed and restarted independently of the agent.
 
 **Deterministic nodes, not an LLM-driven ReAct loop.** Which tool runs is decided in
 Python, not by the model. Lab classification is a threshold comparison — making an LLM
@@ -427,7 +451,7 @@ value axis would be meaningless. Each test is scaled to its own reference range,
 
 Ranges currently live in a Python dictionary in `reference_ranges.py`. That is fast and
 dependency-free, but it makes every threshold change a code change. A small **SQLite**
-database (file-based, no server, and openable read-only by the MCP subprocess) would
+database (file-based, no server, and openable read-only by the MCP service) would
 address several of the limitations above at once:
 
 ```sql
